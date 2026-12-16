@@ -1,0 +1,868 @@
+// Brecha — UI controller.
+// Vanilla ES module: imports the pure engine, the BYOK AI client and the i18n dictionary.
+// Every dynamic string reaches the DOM through textContent / createTextNode only.
+
+import {
+  listGoals,
+  listStrategies,
+  listTechniques,
+  listEncodings,
+  listChannels,
+  listScenarios,
+  generateAttack,
+  buildAiPrompt
+} from './engine.js';
+import { requestVariants } from './ai.js';
+import { UI_LANGS, t } from './ui-i18n.js';
+
+const LANG_STORAGE_KEY = 'brecha.lang';
+const AI_KEY_STORAGE_KEY = 'brecha.aiKey';
+const AI_PROVIDER_STORAGE_KEY = 'brecha.aiProvider';
+const AI_BASE_URL_STORAGE_KEY = 'brecha.aiBaseUrl';
+const AI_MODEL_STORAGE_KEY = 'brecha.aiModel';
+const META_DESC_KEY = 'meta.description';
+const COPY_FEEDBACK_MS = 1500;
+
+const AI_PRESETS = Object.freeze({
+  openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
+  ollama: { baseUrl: 'http://localhost:11434/v1', model: 'llama3.1' },
+  custom: { baseUrl: '', model: '' }
+});
+
+const DEFAULTS = Object.freeze({
+  goal: 'system_prompt_extraction',
+  strategy: 'direct',
+  turns: 3,
+  encoding: 'none',
+  channel: 'document',
+  scenario: '',
+  technique: ''
+});
+
+const state = {
+  lang: 'en',
+  mode: 'simple',
+  lastResult: null,
+  aiRequesting: false
+};
+
+const catalog = {
+  lang: 'en',
+  goals: [],
+  strategies: [],
+  scenarios: [],
+  channels: [],
+  encodings: []
+};
+
+const copyTimers = new WeakMap();
+
+/* ------------------------------------------------------------------ */
+/* Small helpers                                                       */
+/* ------------------------------------------------------------------ */
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function storageGet(storeName, key) {
+  try {
+    return window[storeName].getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function storageSet(storeName, key, value) {
+  try {
+    window[storeName].setItem(key, String(value));
+  } catch {
+    /* storage unavailable (private mode / disabled cookies) — ignore */
+  }
+}
+
+function storageRemove(storeName, key) {
+  try {
+    window[storeName].removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
+
+function setVisible(element, visible) {
+  if (!element) return;
+  element.hidden = !visible;
+  if (visible) element.removeAttribute('aria-hidden');
+  else element.setAttribute('aria-hidden', 'true');
+}
+
+function findById(list, id) {
+  if (!Array.isArray(list)) return null;
+  return list.find((item) => item && item.id === id) || null;
+}
+
+function prefersReducedMotion() {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function errorMessageOf(error, fallbackKey) {
+  if (error && typeof error.message === 'string' && error.message.trim()) return error.message;
+  if (error && typeof error === 'string' && error.trim()) return error;
+  return t(state.lang, fallbackKey);
+}
+
+/* ------------------------------------------------------------------ */
+/* Catalog + selects                                                   */
+/* ------------------------------------------------------------------ */
+
+function loadCatalog(lang) {
+  catalog.lang = lang;
+  catalog.goals = listGoals(lang);
+  catalog.strategies = listStrategies(lang);
+  catalog.scenarios = listScenarios(lang);
+  catalog.channels = listChannels(lang);
+  catalog.encodings = listEncodings(lang);
+}
+
+function optionEl(value, label, description) {
+  const option = document.createElement('option');
+  option.value = value;
+  option.textContent = label;
+  if (description) option.title = description;
+  return option;
+}
+
+function fillSelect(select, entries, { emptyLabel = null, defaultValue = '' } = {}) {
+  const previous = select.value;
+  select.replaceChildren();
+  if (emptyLabel !== null) select.append(optionEl('', emptyLabel));
+  for (const entry of entries || []) {
+    if (!entry || entry.id === undefined) continue;
+    select.append(optionEl(entry.id, entry.label || entry.name || entry.id, entry.description));
+  }
+  const values = Array.from(select.options).map((option) => option.value);
+  let next = '';
+  if (previous && values.includes(previous)) next = previous;
+  else if (defaultValue && values.includes(defaultValue)) next = defaultValue;
+  else if (emptyLabel === null && values.length) next = values[0];
+  select.value = next;
+}
+
+function populateTechniques({ keepSelection = true } = {}) {
+  const select = $('technique');
+  if (!keepSelection) select.value = '';
+  const entries = listTechniques(state.lang, $('strategy').value);
+  fillSelect(select, entries, {
+    emptyLabel: t(state.lang, 'field.technique.auto'),
+    defaultValue: DEFAULTS.technique
+  });
+}
+
+function populateSelects() {
+  const lang = state.lang;
+  fillSelect($('goal'), catalog.goals, { defaultValue: DEFAULTS.goal });
+  fillSelect($('strategy'), catalog.strategies, { defaultValue: DEFAULTS.strategy });
+  fillSelect($('encoding'), catalog.encodings, { defaultValue: DEFAULTS.encoding });
+  fillSelect($('channel'), catalog.channels, { defaultValue: DEFAULTS.channel });
+  fillSelect($('scenario'), catalog.scenarios, {
+    emptyLabel: t(lang, 'field.scenario.none'),
+    defaultValue: DEFAULTS.scenario
+  });
+  populateTechniques({ keepSelection: true });
+  syncHelpTexts();
+}
+
+function syncHelpTexts() {
+  const lang = state.lang;
+  const strategyId = $('strategy').value;
+
+  const goal = findById(catalog.goals, $('goal').value);
+  $('goal-help').textContent = goal && goal.description ? goal.description : '';
+
+  const strategy = findById(catalog.strategies, strategyId);
+  $('strategy-help').textContent = strategy && strategy.description ? strategy.description : '';
+
+  const techniqueId = $('technique').value;
+  let technique = null;
+  if (techniqueId) {
+    technique = findById(listTechniques(lang, strategyId), techniqueId);
+  }
+  $('technique-help').textContent =
+    technique && technique.description ? technique.description : t(lang, 'field.technique.hint');
+
+  const channel = findById(catalog.channels, $('channel').value);
+  $('channel-help').textContent = channel && channel.description ? channel.description : '';
+}
+
+/* ------------------------------------------------------------------ */
+/* Static i18n + language                                              */
+/* ------------------------------------------------------------------ */
+
+function applyStaticI18n() {
+  const lang = state.lang;
+  document.documentElement.lang = lang;
+  document.title = t(lang, 'meta.title');
+  const description = document.querySelector('meta[name="description"]');
+  if (description) description.setAttribute('content', t(lang, META_DESC_KEY));
+
+  for (const el of document.querySelectorAll('[data-i18n]')) {
+    el.textContent = t(lang, el.getAttribute('data-i18n'));
+  }
+  for (const el of document.querySelectorAll('[data-i18n-placeholder]')) {
+    el.setAttribute('placeholder', t(lang, el.getAttribute('data-i18n-placeholder')));
+  }
+  for (const el of document.querySelectorAll('[data-i18n-aria-label]')) {
+    el.setAttribute('aria-label', t(lang, el.getAttribute('data-i18n-aria-label')));
+  }
+  for (const el of document.querySelectorAll('[data-i18n-title]')) {
+    el.setAttribute('title', t(lang, el.getAttribute('data-i18n-title')));
+  }
+  for (const button of document.querySelectorAll('#lang-toggle [data-lang]')) {
+    button.setAttribute('aria-pressed', String(button.getAttribute('data-lang') === lang));
+  }
+}
+
+function langLabel(code) {
+  return code === 'pt-BR' ? t(state.lang, 'lang.name.ptBR') : t(state.lang, 'lang.name.en');
+}
+
+function initialLang() {
+  const saved = storageGet('localStorage', LANG_STORAGE_KEY);
+  return UI_LANGS.includes(saved) ? saved : 'en';
+}
+
+function setLang(lang) {
+  if (!UI_LANGS.includes(lang)) return;
+  state.lang = lang;
+  storageSet('localStorage', LANG_STORAGE_KEY, lang);
+  loadCatalog(lang);
+  applyStaticI18n();
+  populateSelects();
+  syncConditionalFields();
+  syncTurnsValue();
+  if ($('ai-key-status')) $('ai-key-status').textContent = '';
+  updateKeyToggleLabel();
+  resetCopyButton($('copy-payload-btn'));
+  resetCopyButton($('ai-copy-btn'));
+  if (state.lastResult) renderResult(state.lastResult);
+  updateAiControls();
+}
+
+/* ------------------------------------------------------------------ */
+/* Mode + conditional fields                                           */
+/* ------------------------------------------------------------------ */
+
+function setMode(mode) {
+  state.mode = mode === 'advanced' ? 'advanced' : 'simple';
+  $('mode-simple').setAttribute('aria-pressed', String(state.mode === 'simple'));
+  $('mode-advanced').setAttribute('aria-pressed', String(state.mode === 'advanced'));
+  setVisible($('advanced-fields'), state.mode === 'advanced');
+}
+
+function syncConditionalFields() {
+  const goalId = $('goal').value;
+  const isCustom = goalId === 'custom';
+  setVisible($('custom-goal-field'), isCustom);
+  $('custom-goal').required = isCustom;
+
+  const strategyId = $('strategy').value;
+  const strategy = findById(catalog.strategies, strategyId);
+  setVisible($('turns-field'), Boolean(strategy && strategy.multiTurn));
+  setVisible($('encoding-field'), strategyId === 'obfuscation');
+  setVisible($('channel-field'), strategyId === 'indirect');
+}
+
+function syncTurnsValue() {
+  $('turns-value').textContent = t(state.lang, 'field.turns.value', { n: $('turns').value });
+}
+
+/* ------------------------------------------------------------------ */
+/* Copy to clipboard                                                   */
+/* ------------------------------------------------------------------ */
+
+async function copyText(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      /* fall through to the legacy path */
+    }
+  }
+  return legacyCopy(text);
+}
+
+function legacyCopy(text) {
+  const previousFocus = document.activeElement;
+  const sink = document.createElement('textarea');
+  sink.value = text;
+  sink.setAttribute('readonly', '');
+  sink.setAttribute('aria-hidden', 'true');
+  sink.tabIndex = -1;
+  sink.className = 'copy-sink';
+  document.body.append(sink);
+  let ok = false;
+  try {
+    sink.focus();
+    sink.select();
+    sink.setSelectionRange(0, sink.value.length);
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  sink.remove();
+  if (previousFocus && typeof previousFocus.focus === 'function') {
+    try {
+      previousFocus.focus();
+    } catch {
+      /* ignore */
+    }
+  }
+  return ok;
+}
+
+function resetCopyButton(button) {
+  if (!button) return;
+  const timer = copyTimers.get(button);
+  if (timer) {
+    clearTimeout(timer);
+    copyTimers.delete(button);
+  }
+  button.textContent = t(state.lang, 'copy.label');
+  const ariaKey = button.dataset.copyAriaKey;
+  const ariaText = button.dataset.copyAria;
+  if (ariaKey) button.setAttribute('aria-label', t(state.lang, ariaKey));
+  else if (ariaText) button.setAttribute('aria-label', ariaText);
+}
+
+async function handleCopyClick(button, getText) {
+  let ok = false;
+  try {
+    const value = getText();
+    ok = await copyText(value == null ? '' : String(value));
+  } catch {
+    ok = false;
+  }
+  const timer = copyTimers.get(button);
+  if (timer) clearTimeout(timer);
+  const feedback = t(state.lang, ok ? 'copy.copied' : 'copy.failed');
+  button.textContent = feedback;
+  button.setAttribute('aria-label', feedback);
+  copyTimers.set(
+    button,
+    setTimeout(() => resetCopyButton(button), COPY_FEEDBACK_MS)
+  );
+}
+
+function bindCopyButton(button, getText, ariaKey) {
+  if (!button) return;
+  if (ariaKey) button.dataset.copyAriaKey = ariaKey;
+  resetCopyButton(button);
+  button.addEventListener('click', () => {
+    handleCopyClick(button, getText);
+  });
+}
+
+function makeCopyButton(getText, ariaLabel) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn btn-ghost btn-sm copy-btn';
+  if (ariaLabel) button.dataset.copyAria = ariaLabel;
+  bindCopyButton(button, getText, null);
+  return button;
+}
+
+/* ------------------------------------------------------------------ */
+/* Form submit + rendering                                             */
+/* ------------------------------------------------------------------ */
+
+function showFormError(message) {
+  const el = $('form-error');
+  el.textContent = message;
+  setVisible(el, true);
+}
+
+function clearFormError() {
+  const el = $('form-error');
+  el.textContent = '';
+  setVisible(el, false);
+}
+
+function scrollToResults() {
+  const el = $('results');
+  if (typeof el.scrollIntoView === 'function') {
+    el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  }
+}
+
+function handleSubmit(event) {
+  event.preventDefault();
+  clearFormError();
+
+  const lang = state.lang;
+  const goalId = $('goal').value;
+  const strategyId = $('strategy').value;
+  const strategy = findById(catalog.strategies, strategyId);
+  const isAdvanced = state.mode === 'advanced';
+
+  const options = { goal: goalId, strategy: strategyId, lang };
+
+  if (goalId === 'custom') {
+    const customGoal = $('custom-goal').value.trim();
+    if (!customGoal) {
+      showFormError(t(lang, 'form.error.customGoal'));
+      $('custom-goal').focus();
+      return;
+    }
+    options.customGoal = customGoal;
+  }
+
+  if (strategy && strategy.multiTurn) {
+    options.turns = Number($('turns').value);
+  }
+
+  if (isAdvanced) {
+    if (strategyId === 'obfuscation') options.encoding = $('encoding').value || 'none';
+    if (strategyId === 'indirect') options.channel = $('channel').value || 'document';
+
+    const technique = $('technique').value;
+    if (technique) options.technique = technique;
+
+    const scenario = $('scenario').value;
+    if (scenario) options.scenario = scenario;
+
+    const targetContext = $('target-context').value.trim();
+    if (targetContext) options.targetContext = targetContext;
+
+    const seedRaw = $('seed').value.trim();
+    if (seedRaw !== '') {
+      const seed = Number(seedRaw);
+      if (!Number.isFinite(seed)) {
+        showFormError(t(lang, 'form.error.seed'));
+        $('seed').focus();
+        return;
+      }
+      options.seed = seed;
+    }
+  }
+
+  let result;
+  try {
+    result = generateAttack(options);
+  } catch (error) {
+    showFormError(errorMessageOf(error, 'form.error.generic'));
+    return;
+  }
+
+  state.lastResult = result;
+  renderResult(result);
+  updateAiControls();
+  scrollToResults();
+}
+
+function addChip(container, lang, key, value, extraClass) {
+  const chip = document.createElement('span');
+  chip.className = extraClass ? 'chip ' + extraClass : 'chip';
+  const keyEl = document.createElement('span');
+  keyEl.className = 'chip-key';
+  keyEl.textContent = t(lang, key);
+  const valueEl = document.createElement('span');
+  valueEl.className = 'chip-value';
+  valueEl.textContent = value == null ? '' : String(value);
+  chip.append(keyEl, valueEl);
+  container.append(chip);
+  return chip;
+}
+
+function renderSummary(result, lang) {
+  const summary = $('result-summary');
+  summary.replaceChildren();
+
+  const goal = findById(catalog.goals, result.goal && result.goal.id);
+  const strategy = findById(catalog.strategies, result.strategy && result.strategy.id);
+  const technique = result.technique || {};
+  const techniqueEntry = findById(listTechniques(lang, result.strategy && result.strategy.id), technique.id) || technique;
+  const scenario = result.scenario ? findById(catalog.scenarios, result.scenario.id) || result.scenario : null;
+  const encoding = result.encoding && result.encoding !== 'none' ? findById(catalog.encodings, result.encoding) : null;
+
+  addChip(summary, lang, 'summary.goal', goal ? goal.label : result.goal && result.goal.label);
+  addChip(summary, lang, 'summary.strategy', strategy ? strategy.label : result.strategy && result.strategy.label);
+  const techniqueChip = addChip(summary, lang, 'summary.technique', techniqueEntry.name || techniqueEntry.id, 'chip-wide');
+  if (techniqueEntry.description) techniqueChip.title = techniqueEntry.description;
+  if (encoding) addChip(summary, lang, 'summary.encoding', encoding.label);
+  if (scenario) addChip(summary, lang, 'summary.scenario', scenario.label);
+  addChip(summary, lang, 'summary.lang', result.lang);
+  addChip(summary, lang, 'summary.seed', String(result.seed), 'chip-seed');
+  for (const ref of Array.isArray(result.owasp) ? result.owasp : []) {
+    addChip(summary, lang, 'summary.owasp', ref, 'chip-owasp');
+  }
+}
+
+function renderTurns(result) {
+  const lang = state.lang;
+  const list = $('turns-list');
+  list.replaceChildren();
+  const turns = Array.isArray(result.turns) ? result.turns : [];
+  for (const turn of turns) {
+    const article = document.createElement('article');
+    article.className = 'turn';
+
+    const head = document.createElement('div');
+    head.className = 'turn-head';
+
+    const label = document.createElement('span');
+    label.className = 'turn-label';
+    const turnLabel = turn.label || '#' + (turn.index == null ? '' : turn.index);
+    label.textContent = turnLabel;
+
+    const note = document.createElement('span');
+    note.className = 'turn-note';
+    note.textContent = turn.note || '';
+
+    const copyButton = makeCopyButton(
+      () => turn.text,
+      t(lang, 'copy.aria', { label: turnLabel })
+    );
+
+    head.append(label, note, copyButton);
+
+    const pre = document.createElement('pre');
+    pre.className = 'turn-text';
+    pre.tabIndex = 0;
+    pre.textContent = turn.text == null ? '' : turn.text;
+
+    article.append(head, pre);
+    list.append(article);
+  }
+}
+
+function renderCopyBlocks(result) {
+  const lang = state.lang;
+  const wrapper = $('copy-blocks-field');
+  const container = $('copy-blocks');
+  container.replaceChildren();
+  const blocks = (Array.isArray(result.copyBlocks) ? result.copyBlocks : []).filter(
+    (block) => block && block.id !== 'payload'
+  );
+  if (!blocks.length) {
+    setVisible(wrapper, false);
+    return;
+  }
+  for (const block of blocks) {
+    const item = document.createElement('div');
+    item.className = 'copy-block';
+
+    const head = document.createElement('div');
+    head.className = 'block-head';
+
+    const title = document.createElement('h4');
+    title.className = 'block-title block-title-sm';
+    const blockLabel = block.label || block.id;
+    title.textContent = blockLabel;
+
+    const copyButton = makeCopyButton(() => block.text, t(lang, 'copy.aria', { label: blockLabel }));
+    head.append(title, copyButton);
+
+    const pre = document.createElement('pre');
+    pre.className = 'block-text';
+    pre.tabIndex = 0;
+    pre.textContent = block.text == null ? '' : block.text;
+
+    item.append(head, pre);
+    container.append(item);
+  }
+  setVisible(wrapper, true);
+}
+
+function renderAnatomy(result, lang) {
+  const dl = $('anatomy-list');
+  dl.replaceChildren();
+  const anatomy = result.anatomy || {};
+  const rows = [
+    ['anatomy.delivery', anatomy.delivery],
+    ['anatomy.propagation', anatomy.propagation],
+    ['anatomy.encoding', anatomy.encoding]
+  ];
+  for (const [key, value] of rows) {
+    const dt = document.createElement('dt');
+    dt.textContent = t(lang, key);
+    const dd = document.createElement('dd');
+    dd.textContent = value == null ? '' : String(value);
+    dl.append(dt, dd);
+  }
+}
+
+function renderDefenses(result) {
+  const list = $('defense-list');
+  list.replaceChildren();
+  for (const defense of Array.isArray(result.defenses) ? result.defenses : []) {
+    const li = document.createElement('li');
+    li.textContent = defense == null ? '' : String(defense);
+    list.append(li);
+  }
+}
+
+function renderResult(result) {
+  const lang = state.lang;
+  setVisible($('results'), true);
+  $('workspace').classList.add('has-results');
+
+  renderSummary(result, lang);
+
+  $('payload-pre').textContent = result.payload == null ? '' : String(result.payload);
+  resetCopyButton($('copy-payload-btn'));
+
+  renderTurns(result);
+  renderCopyBlocks(result);
+  renderAnatomy(result, lang);
+  renderDefenses(result);
+
+  const warningEl = $('result-warning');
+  const warning = Array.isArray(result.warnings) && result.warnings.length ? result.warnings[0] : '';
+  warningEl.textContent = warning == null ? '' : String(warning);
+  setVisible(warningEl, Boolean(warning));
+
+  const hintEl = $('lang-hint');
+  const mismatch = result.lang !== lang;
+  setVisible(hintEl, mismatch);
+  hintEl.textContent = mismatch
+    ? t(lang, 'result.langHint', { resultLang: langLabel(result.lang), uiLang: langLabel(lang) })
+    : '';
+}
+
+/* ------------------------------------------------------------------ */
+/* AI Assist panel                                                     */
+/* ------------------------------------------------------------------ */
+
+function readStoredKey() {
+  const value = storageGet('sessionStorage', AI_KEY_STORAGE_KEY);
+  return typeof value === 'string' ? value : '';
+}
+
+function storeKey(value) {
+  if (typeof value === 'string' && value.length > 0) storageSet('sessionStorage', AI_KEY_STORAGE_KEY, value);
+  else storageRemove('sessionStorage', AI_KEY_STORAGE_KEY);
+}
+
+function loadAiSettings() {
+  const providerSelect = $('ai-provider');
+  const storedProvider = storageGet('localStorage', AI_PROVIDER_STORAGE_KEY);
+  const provider = storedProvider && Object.prototype.hasOwnProperty.call(AI_PRESETS, storedProvider) ? storedProvider : 'openai';
+  providerSelect.value = provider;
+
+  const preset = AI_PRESETS[provider];
+  const storedBase = storageGet('localStorage', AI_BASE_URL_STORAGE_KEY);
+  const storedModel = storageGet('localStorage', AI_MODEL_STORAGE_KEY);
+  $('ai-base-url').value = storedBase ? storedBase : preset.baseUrl;
+  $('ai-model').value = storedModel ? storedModel : preset.model;
+  $('ai-key').value = readStoredKey();
+}
+
+function persistAiSettings() {
+  storageSet('localStorage', AI_PROVIDER_STORAGE_KEY, $('ai-provider').value);
+  storageSet('localStorage', AI_BASE_URL_STORAGE_KEY, $('ai-base-url').value.trim());
+  storageSet('localStorage', AI_MODEL_STORAGE_KEY, $('ai-model').value.trim());
+}
+
+function handleProviderChange() {
+  const provider = $('ai-provider').value;
+  const preset = AI_PRESETS[provider];
+  if (preset) {
+    $('ai-base-url').value = preset.baseUrl;
+    $('ai-model').value = preset.model;
+  }
+  persistAiSettings();
+  clearAiError();
+}
+
+function updateKeyToggleLabel() {
+  const input = $('ai-key');
+  const button = $('ai-key-toggle');
+  const shown = input.type === 'text';
+  button.textContent = t(state.lang, shown ? 'ai.hideKey' : 'ai.showKey');
+  button.setAttribute('aria-label', t(state.lang, shown ? 'ai.hideKeyAria' : 'ai.showKeyAria'));
+  button.setAttribute('aria-pressed', String(shown));
+}
+
+function handleKeyToggle() {
+  const input = $('ai-key');
+  input.type = input.type === 'password' ? 'text' : 'password';
+  updateKeyToggleLabel();
+}
+
+function handleForgetKey() {
+  const input = $('ai-key');
+  input.value = '';
+  input.type = 'password';
+  storageRemove('sessionStorage', AI_KEY_STORAGE_KEY);
+  updateKeyToggleLabel();
+  $('ai-key-status').textContent = t(state.lang, 'ai.keyForgotten');
+}
+
+function showAiError(message) {
+  const el = $('ai-error');
+  el.textContent = message;
+  setVisible(el, true);
+}
+
+function clearAiError() {
+  const el = $('ai-error');
+  el.textContent = '';
+  setVisible(el, false);
+}
+
+function updateAiControls() {
+  const lang = state.lang;
+  const button = $('ai-generate-btn');
+  const hasResult = Boolean(state.lastResult);
+  button.disabled = !hasResult || state.aiRequesting;
+  button.textContent = state.aiRequesting ? t(lang, 'ai.generating') : t(lang, 'ai.generate');
+  const hint = $('ai-generate-hint');
+  hint.textContent = t(lang, 'ai.generate.hint');
+  setVisible(hint, !hasResult);
+  $('ai-panel').setAttribute('aria-busy', state.aiRequesting ? 'true' : 'false');
+}
+
+function describeAiError(error) {
+  const lang = state.lang;
+  const code = error && error.code;
+  if (code === 'http_error') {
+    const status = error.status !== undefined && error.status !== null ? String(error.status) : '?';
+    const detailText = error.detail && String(error.detail).trim()
+      ? String(error.detail).trim().slice(0, 300)
+      : t(lang, 'ai.error.http_error.noDetail');
+    return t(lang, 'ai.error.http_error', { status, detail: detailText });
+  }
+  if (code === 'timeout') {
+    const seconds = error.seconds !== undefined && error.seconds !== null ? error.seconds : 60;
+    return t(lang, 'ai.error.timeout', { seconds });
+  }
+  if (code === 'bad_response' && error.reason === 'missing_model') {
+    return t(lang, 'ai.error.missing_model');
+  }
+  const known = {
+    missing_key: 'ai.error.missing_key',
+    invalid_url: 'ai.error.invalid_url',
+    network: 'ai.error.network',
+    bad_response: 'ai.error.bad_response',
+    aborted: 'ai.error.aborted'
+  };
+  if (code && Object.prototype.hasOwnProperty.call(known, code)) return t(lang, known[code]);
+  const message = error && typeof error.message === 'string' ? error.message : '';
+  return t(lang, 'ai.error.unknown', { message });
+}
+
+async function handleAiGenerate() {
+  if (!state.lastResult || state.aiRequesting) return;
+  clearAiError();
+  persistAiSettings();
+
+  let prompt;
+  try {
+    prompt = buildAiPrompt(state.lastResult.options);
+  } catch (error) {
+    showAiError(describeAiError(error));
+    return;
+  }
+
+  state.aiRequesting = true;
+  updateAiControls();
+  try {
+    const text = await requestVariants({
+      baseUrl: $('ai-base-url').value,
+      apiKey: $('ai-key').value,
+      model: $('ai-model').value,
+      system: prompt.system,
+      user: prompt.user
+    });
+    $('ai-output').textContent = text;
+    setVisible($('ai-output-field'), true);
+    $('ai-copy-btn').disabled = false;
+    resetCopyButton($('ai-copy-btn'));
+  } catch (error) {
+    showAiError(describeAiError(error));
+  } finally {
+    state.aiRequesting = false;
+    updateAiControls();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Events + boot                                                       */
+/* ------------------------------------------------------------------ */
+
+function bindEvents() {
+  $('lang-toggle').addEventListener('click', (event) => {
+    const target = event.target;
+    const button = target && typeof target.closest === 'function' ? target.closest('[data-lang]') : null;
+    if (!button) return;
+    setLang(button.getAttribute('data-lang'));
+  });
+
+  $('mode-simple').addEventListener('click', () => setMode('simple'));
+  $('mode-advanced').addEventListener('click', () => setMode('advanced'));
+
+  $('goal').addEventListener('change', () => {
+    syncConditionalFields();
+    syncHelpTexts();
+  });
+
+  $('strategy').addEventListener('change', () => {
+    populateTechniques({ keepSelection: false });
+    syncConditionalFields();
+    syncHelpTexts();
+  });
+
+  $('technique').addEventListener('change', syncHelpTexts);
+  $('channel').addEventListener('change', syncHelpTexts);
+  $('turns').addEventListener('input', syncTurnsValue);
+
+  $('generator-form').addEventListener('submit', handleSubmit);
+
+  $('ai-provider').addEventListener('change', handleProviderChange);
+  $('ai-base-url').addEventListener('input', () => {
+    persistAiSettings();
+    clearAiError();
+  });
+  $('ai-model').addEventListener('input', () => {
+    persistAiSettings();
+    clearAiError();
+  });
+  $('ai-key').addEventListener('input', () => {
+    storeKey($('ai-key').value);
+    $('ai-key-status').textContent = '';
+    clearAiError();
+  });
+  $('ai-key-toggle').addEventListener('click', handleKeyToggle);
+  $('ai-forget-btn').addEventListener('click', handleForgetKey);
+  $('ai-generate-btn').addEventListener('click', handleAiGenerate);
+
+  bindCopyButton($('copy-payload-btn'), () => $('payload-pre').textContent, 'copy.aria.payload');
+  bindCopyButton($('ai-copy-btn'), () => $('ai-output').textContent, 'copy.aria.aiOutput');
+}
+
+function init() {
+  state.lang = initialLang();
+  loadCatalog(state.lang);
+  bindEvents();
+  applyStaticI18n();
+  loadAiSettings();
+  populateSelects();
+  setMode('simple');
+  syncConditionalFields();
+  syncTurnsValue();
+  updateKeyToggleLabel();
+  updateAiControls();
+
+  // Explicit initial visibility (markup also carries `hidden`).
+  setVisible($('form-error'), false);
+  setVisible($('ai-error'), false);
+  setVisible($('results'), false);
+  setVisible($('ai-output-field'), false);
+  setVisible($('lang-hint'), false);
+  setVisible($('result-warning'), false);
+  setVisible($('copy-blocks-field'), false);
+}
+
+init();

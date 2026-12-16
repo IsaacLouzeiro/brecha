@@ -1,0 +1,17 @@
+# Dependencies and builds
+node_modules/
+
+# OS / editor noise
+.DS_Store
+
+# Logs
+*.log
+
+# Local secrets (never commit; Brecha itself needs no env file)
+.env
+.env.*
+*.pem
+*.key
+
+# Internal build contract — must never be committed or published
+docs/SPEC.md

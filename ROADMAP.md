@@ -36,7 +36,7 @@ Brecha v0.1.1 — by Isaac Louzeiro.
 - [x] Accessibility & layout: keyboard focus rings, labeled controls, `aria-live` results, `role="alert"` errors, contrast ≥ 4.5:1, responsive from 360 px to 1440 px with no horizontal overflow.
 - [x] Tests: 29 Node built-in tests covering catalog integrity, encoding invariants, generation matrix, determinism, validation, indirect carriers, split blocks and AI prompt construction.
 - [x] Documentation: README (EN + PT-BR "Sobre"), roadmap, MIT license, `.gitignore`, research study at `docs/OWASP-LLM01-STUDY.md`.
-- [x] Publishing: GitHub repository and live GitHub Pages site.
+- [x] Publishing: GitHub repository and live site on Vercel (moved from GitHub Pages so Brecha has its own origin).
 
 ## What could be added next
 

@@ -135,7 +135,7 @@ export const STRINGS = {
     'ai.cancel': 'Cancel',
     'ai.cancel.aria': 'Cancel the AI request',
     'ai.ollamaNote':
-      'Ollama only accepts browser requests from origins it allows. When Brecha is served over HTTPS (e.g. GitHub Pages), start Ollama with OLLAMA_ORIGINS=https://isaaclouzeiro.github.io — Safari may also block http://localhost from HTTPS pages.',
+      'Ollama only accepts browser requests from origins it allows. When Brecha is served over HTTPS (e.g. Vercel), start Ollama with OLLAMA_ORIGINS=https://brecha-jet.vercel.app — Safari may also block http://localhost from HTTPS pages.',
     'ai.generate.hint':
       'Generate a payload first — AI Assist expands the payload currently shown.',
     'ai.output.title': 'AI variants',
@@ -291,7 +291,7 @@ export const STRINGS = {
     'ai.cancel': 'Cancelar',
     'ai.cancel.aria': 'Cancelar a requisição de IA',
     'ai.ollamaNote':
-      'O Ollama só aceita requisições de navegador de origens que ele permite. Quando o Brecha é servido por HTTPS (ex.: GitHub Pages), inicie o Ollama com OLLAMA_ORIGINS=https://isaaclouzeiro.github.io — o Safari também pode bloquear http://localhost em páginas HTTPS.',
+      'O Ollama só aceita requisições de navegador de origens que ele permite. Quando o Brecha é servido por HTTPS (ex.: Vercel), inicie o Ollama com OLLAMA_ORIGINS=https://brecha-jet.vercel.app — o Safari também pode bloquear http://localhost em páginas HTTPS.',
     'ai.generate.hint':
       'Gere um payload primeiro — o Assistente de IA expande o payload exibido atualmente.',
     'ai.output.title': 'Variantes da IA',

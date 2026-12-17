@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://isaaclouzeiro.github.io/brecha/sitemap.xml
+Sitemap: https://brecha-jet.vercel.app/sitemap.xml

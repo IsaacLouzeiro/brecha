@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://isaaclouzeiro.github.io/brecha/sitemap.xml

@@ -3,7 +3,7 @@
 // and never embedded in any error message.
 
 const DEFAULT_TIMEOUT_MS = 60000;
-const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1']);
 
 export class AIRequestError extends Error {
   constructor(code, message) {
@@ -17,9 +17,19 @@ function isLocalHostname(hostname) {
   return LOCAL_HOSTNAMES.has(String(hostname || '').toLowerCase());
 }
 
+// IPv6-literal loopback hosts are rejected outright: browsers ignore IPv6
+// literals in CSP host-sources, so such a request is always blocked by the
+// page CSP. The user must use `http://localhost:<port>` instead (localhost
+// resolves to ::1 and matches the CSP by name).
+function isIpv6LoopbackLiteral(hostname) {
+  const host = String(hostname || '').toLowerCase();
+  return host === '[::1]' || host === '::1';
+}
+
 /**
  * Validate a provider base URL.
- * https:// is always allowed; http:// only for localhost, 127.0.0.1 and [::1].
+ * https:// is always allowed; http:// only for localhost and 127.0.0.1.
+ * IPv6-literal loopback hosts (bracketed or bare) are rejected for any scheme.
  * Returns { raw, local } or throws AIRequestError('invalid_url').
  */
 export function validateBaseUrl(baseUrl) {
@@ -34,12 +44,18 @@ export function validateBaseUrl(baseUrl) {
   if (parsed.username || parsed.password) {
     throw new AIRequestError('invalid_url', 'Base URL must not contain credentials.');
   }
+  if (isIpv6LoopbackLiteral(parsed.hostname)) {
+    throw new AIRequestError(
+      'invalid_url',
+      'Base URL must not use the IPv6 loopback literal; use http://localhost:<port> instead (browsers forbid IPv6 literals in CSP).'
+    );
+  }
   const local = isLocalHostname(parsed.hostname);
   if (parsed.protocol === 'https:') return { raw, local };
   if (parsed.protocol === 'http:' && local) return { raw, local };
   throw new AIRequestError(
     'invalid_url',
-    'Base URL must use https:// (http:// is allowed only for localhost, 127.0.0.1 or [::1]).'
+    'Base URL must use https:// (http:// is allowed only for localhost or 127.0.0.1).'
   );
 }
 
@@ -84,8 +100,18 @@ function timeoutError(limitMs) {
  * Resolves to the assistant message text.
  * Rejects with AIRequestError whose `.code` is one of:
  *   missing_key | invalid_url | network | http_error | bad_response | timeout | aborted
+ *
+ * `signal` is an optional external AbortSignal: aborting it rejects with
+ * `aborted` (distinct from the 60 s `timeout`); an already-aborted signal
+ * rejects without calling fetch. External listeners are removed in `finally`.
  */
-export async function requestVariants({ baseUrl, apiKey, model, system, user, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+export async function requestVariants({ baseUrl, apiKey, model, system, user, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = {}) {
+  // External cancellation: a signal that is already aborted rejects before any
+  // validation or network call happens.
+  if (signal && signal.aborted) {
+    throw new AIRequestError('aborted', 'The request was cancelled.');
+  }
+
   const { raw, local } = validateBaseUrl(baseUrl);
 
   const key = typeof apiKey === 'string' ? apiKey.trim() : '';
@@ -118,10 +144,26 @@ export async function requestVariants({ baseUrl, apiKey, model, system, user, ti
   const limitMs = Number.isFinite(requestedLimit) && requestedLimit > 0 ? requestedLimit : DEFAULT_TIMEOUT_MS;
   const controller = new AbortController();
   let timedOut = false;
+  let externallyAborted = false;
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
   }, limitMs);
+
+  // Optional external AbortSignal: cancels the same underlying fetch without
+  // being confused with the 60 s timeout. The listener is always removed.
+  const hasExternalSignal = Boolean(signal && typeof signal.addEventListener === 'function');
+  const onExternalAbort = () => {
+    externallyAborted = true;
+    controller.abort();
+  };
+  if (hasExternalSignal) {
+    if (signal.aborted) {
+      clearTimeout(timer);
+      throw new AIRequestError('aborted', 'The request was cancelled.');
+    }
+    signal.addEventListener('abort', onExternalAbort, { once: true });
+  }
 
   let response;
   let text = '';
@@ -139,6 +181,7 @@ export async function requestVariants({ baseUrl, apiKey, model, system, user, ti
       });
     } catch (error) {
       if (timedOut) throw timeoutError(limitMs);
+      if (externallyAborted) throw new AIRequestError('aborted', 'The request was cancelled.');
       if (error && error.name === 'AbortError') throw new AIRequestError('aborted', 'The request was cancelled.');
       const message = error && error.message ? error.message : 'unknown error';
       throw new AIRequestError('network', 'Network request failed: ' + message);
@@ -148,11 +191,13 @@ export async function requestVariants({ baseUrl, apiKey, model, system, user, ti
       text = await response.text();
     } catch (error) {
       if (timedOut) throw timeoutError(limitMs);
+      if (externallyAborted) throw new AIRequestError('aborted', 'The request was cancelled.');
       if (error && error.name === 'AbortError') throw new AIRequestError('aborted', 'The request was cancelled.');
       throw new AIRequestError('network', 'The response could not be read.');
     }
   } finally {
     clearTimeout(timer);
+    if (hasExternalSignal) signal.removeEventListener('abort', onExternalAbort);
   }
 
   if (!response.ok) {

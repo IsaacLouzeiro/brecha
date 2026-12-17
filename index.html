@@ -10,6 +10,22 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Brecha — prompt-injection workbench for authorized testing</title>
+  <link rel="canonical" href="https://isaaclouzeiro.github.io/brecha/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Brecha">
+  <meta property="og:title" content="Brecha — prompt-injection workbench for authorized testing">
+  <meta property="og:description" content="Brecha — a prompt-injection workbench for authorized LLM security testing and education, grounded in OWASP LLM01:2025/2026. By Isaac Louzeiro.">
+  <meta property="og:url" content="https://isaaclouzeiro.github.io/brecha/">
+  <meta property="og:image" content="https://isaaclouzeiro.github.io/brecha/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Brecha — prompt-injection workbench">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Brecha — prompt-injection workbench for authorized testing">
+  <meta name="twitter:description" content="Brecha — a prompt-injection workbench for authorized LLM security testing and education, grounded in OWASP LLM01:2025/2026. By Isaac Louzeiro.">
+  <meta name="twitter:image" content="https://isaaclouzeiro.github.io/brecha/assets/og-card.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1.5' y='1.5' width='37' height='37' rx='6' fill='%23fffdf7' stroke='%231c1a16' stroke-width='2'/%3E%3Cpath d='M16 11H10V29H16' fill='none' stroke='%231c1a16' stroke-width='2.8'/%3E%3Cpath d='M24 11H30V29H24' fill='none' stroke='%231c1a16' stroke-width='2.8'/%3E%3Cpath d='M21.6 4.5 19.4 13.5 22.6 18M19.4 24 22.2 28 20.6 35.5' fill='none' stroke='%23c63d1f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./assets/css/styles.css">
 </head>
@@ -29,7 +45,7 @@
         <div class="brand-copy">
           <div class="brand-line">
             <h1 class="brand-name">brecha</h1>
-            <span class="badge">v0.1.0</span>
+            <span class="badge">v0.1.1</span>
           </div>
           <p class="tagline" data-i18n="brand.tagline">Prompt-injection workbench for authorized testing.</p>
         </div>
@@ -64,7 +80,7 @@
       <section class="card builder" aria-labelledby="builder-title">
         <div class="card-head">
           <h2 id="builder-title" class="card-title" data-i18n="builder.title">Build a test payload</h2>
-          <p class="card-subtitle" data-i18n="builder.subtitle">Pick an objective and an approach; the payload, its OWASP anatomy and the defenses update instantly. Everything runs locally in your browser.</p>
+          <p class="card-subtitle" data-i18n="builder.subtitle">Pick an objective and an approach, then forge the payload: its OWASP anatomy and defenses are generated with it. Everything runs locally in your browser.</p>
         </div>
 
         <div class="mode-row">
@@ -138,7 +154,7 @@
 
             <div class="field">
               <label for="seed" class="field-label" data-i18n="field.seed.label">Seed</label>
-              <input type="number" id="seed" name="seed" inputmode="numeric" step="1" min="0" placeholder="random" data-i18n-placeholder="field.seed.placeholder" aria-describedby="seed-help">
+              <input type="text" id="seed" name="seed" inputmode="numeric" pattern="[0-9]*" step="1" min="0" max="4294967295" autocomplete="off" placeholder="random" data-i18n-placeholder="field.seed.placeholder" aria-describedby="seed-help">
               <p id="seed-help" class="field-help" data-i18n="field.seed.hint">Optional. Same seed and settings → same payload. Reproducible tests.</p>
             </div>
           </div>
@@ -154,11 +170,13 @@
         </form>
       </section>
 
-      <section id="results" class="card results" aria-labelledby="results-title" aria-live="polite" hidden aria-hidden="true">
+      <section id="results" class="card results" aria-labelledby="results-title" hidden aria-hidden="true">
         <div class="card-head">
-          <h2 id="results-title" class="card-title" data-i18n="results.title">Result</h2>
+          <h2 id="results-title" class="card-title" data-i18n="results.title" tabindex="-1">Result</h2>
           <p id="lang-hint" class="lang-hint" hidden aria-hidden="true"></p>
+          <p id="stale-hint" class="lang-hint" hidden aria-hidden="true"></p>
         </div>
+        <p id="result-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
 
         <div id="result-summary" class="summary"></div>
 
@@ -215,6 +233,7 @@
             <option value="custom" data-i18n="ai.provider.custom">Custom (your own endpoint)</option>
           </select>
         </div>
+        <p id="ai-ollama-note" class="field-help" data-i18n="ai.ollamaNote" hidden aria-hidden="true">Ollama only accepts browser requests from origins it allows. When Brecha is served over HTTPS (e.g. GitHub Pages), start Ollama with OLLAMA_ORIGINS=https://isaaclouzeiro.github.io — Safari may also block http://localhost from HTTPS pages.</p>
         <div class="field">
           <label for="ai-base-url" class="field-label" data-i18n="ai.baseUrl.label">Base URL</label>
           <input type="url" id="ai-base-url" name="ai-base-url" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/v1" data-i18n-placeholder="ai.baseUrl.placeholder">
@@ -237,6 +256,7 @@
 
       <div class="ai-actions">
         <button type="button" id="ai-generate-btn" class="btn btn-primary" disabled>Expand with AI</button>
+        <button type="button" id="ai-cancel-btn" class="btn btn-ghost" data-i18n="ai.cancel" data-i18n-aria-label="ai.cancel.aria" aria-label="Cancel the AI request" hidden aria-hidden="true">Cancel</button>
         <p id="ai-generate-hint" class="field-help" data-i18n="ai.generate.hint">Generate a payload first — AI Assist expands the payload currently shown.</p>
       </div>
 
@@ -254,7 +274,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p class="footer-line"><span class="footer-wordmark">brecha</span> v0.1.0 · © 2026 Isaac Louzeiro · MIT · <a class="footer-repo" href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">github.com/IsaacLouzeiro/brecha</a></p>
+      <p class="footer-line"><span class="footer-wordmark">brecha</span> v0.1.1 · © 2026 Isaac Louzeiro · MIT · <a class="footer-repo" href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">github.com/IsaacLouzeiro/brecha</a></p>
       <p class="footer-note" data-i18n="footer.note">static · no tracking</p>
       <p class="footer-credit" data-i18n="footer.builtOn">Grounded in OWASP LLM01:2025 / LLM01:2026 and the OWASP Prompt Injection Prevention Cheat Sheet. Independent implementation, not affiliated with OWASP.</p>
     </div>

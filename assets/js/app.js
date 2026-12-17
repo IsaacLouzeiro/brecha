@@ -44,7 +44,10 @@ const state = {
   lang: 'en',
   mode: 'simple',
   lastResult: null,
-  aiRequesting: false
+  lastSubmitted: null,
+  aiRequesting: false,
+  aiController: null,
+  aiRequestSeq: 0
 };
 
 const catalog = {
@@ -258,6 +261,7 @@ function setMode(mode) {
   $('mode-simple').setAttribute('aria-pressed', String(state.mode === 'simple'));
   $('mode-advanced').setAttribute('aria-pressed', String(state.mode === 'advanced'));
   setVisible($('advanced-fields'), state.mode === 'advanced');
+  updateStaleHint();
 }
 
 function syncConditionalFields() {
@@ -396,6 +400,78 @@ function scrollToResults() {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Stale-result hint + result announcement                             */
+/* ------------------------------------------------------------------ */
+
+function canonicalSnapshot(raw) {
+  let seed = raw && raw.seed !== undefined && raw.seed !== null ? String(raw.seed).trim() : '';
+  if (/^\d+$/.test(seed)) seed = String(Number(seed));
+  return {
+    goal: raw && raw.goal ? String(raw.goal) : '',
+    customGoal: raw && raw.customGoal ? String(raw.customGoal) : '',
+    strategy: raw && raw.strategy ? String(raw.strategy) : '',
+    turns: String(raw && raw.turns !== undefined && raw.turns !== null ? raw.turns : 1),
+    encoding: raw && raw.encoding ? String(raw.encoding) : 'none',
+    channel: raw && raw.channel ? String(raw.channel) : 'document',
+    technique: raw && raw.technique ? String(raw.technique) : '',
+    scenario: raw && raw.scenario ? String(raw.scenario) : '',
+    targetContext: raw && raw.targetContext ? String(raw.targetContext) : '',
+    seed
+  };
+}
+
+// Mirrors how submit resolves the form for the current mode, so the snapshot is
+// directly comparable with the options that produced the displayed payload.
+function canonicalFormSnapshot() {
+  const goalId = $('goal').value;
+  const strategyId = $('strategy').value;
+  const strategy = findById(catalog.strategies, strategyId);
+  const isAdvanced = state.mode === 'advanced';
+  return canonicalSnapshot({
+    goal: goalId,
+    customGoal: goalId === 'custom' ? $('custom-goal').value.trim() : '',
+    strategy: strategyId,
+    turns: strategy && strategy.multiTurn ? Number($('turns').value) : 1,
+    encoding: isAdvanced && strategyId === 'obfuscation' ? $('encoding').value || 'none' : 'none',
+    channel: isAdvanced && strategyId === 'indirect' ? $('channel').value || 'document' : 'document',
+    technique: isAdvanced ? $('technique').value : '',
+    scenario: isAdvanced ? $('scenario').value : '',
+    targetContext: isAdvanced ? $('target-context').value.trim() : '',
+    seed: isAdvanced ? $('seed').value : ''
+  });
+}
+
+function updateStaleHint() {
+  const el = $('stale-hint');
+  if (!el) return;
+  const submitted = state.lastSubmitted;
+  let stale = false;
+  if (state.lastResult && submitted) {
+    const current = canonicalFormSnapshot();
+    stale = Object.keys(submitted).some((key) => current[key] !== submitted[key]);
+  }
+  el.textContent = stale ? t(state.lang, 'result.staleHint') : '';
+  setVisible(el, stale);
+}
+
+function announceGenerated(lang) {
+  const status = $('result-status');
+  if (status) {
+    const message = t(lang, 'result.generated');
+    if (status.textContent === message) status.textContent = '';
+    status.textContent = message;
+  }
+  const title = $('results-title');
+  if (title && typeof title.focus === 'function') {
+    try {
+      title.focus({ preventScroll: true });
+    } catch {
+      title.focus();
+    }
+  }
+}
+
 function handleSubmit(event) {
   event.preventDefault();
   clearFormError();
@@ -435,15 +511,18 @@ function handleSubmit(event) {
     const targetContext = $('target-context').value.trim();
     if (targetContext) options.targetContext = targetContext;
 
-    const seedRaw = $('seed').value.trim();
-    if (seedRaw !== '') {
-      const seed = Number(seedRaw);
-      if (!Number.isFinite(seed)) {
+    // Seed validation happens here so an out-of-range or fractional seed never
+    // reaches the engine (which throws for invalid seeds).
+    const seedInput = $('seed');
+    const seedBadInput = Boolean(seedInput.validity && seedInput.validity.badInput);
+    const seedRaw = seedInput.value.trim();
+    if (seedBadInput || seedRaw !== '') {
+      if (seedBadInput || !/^\d+$/.test(seedRaw) || Number(seedRaw) > 4294967295) {
         showFormError(t(lang, 'form.error.seed'));
-        $('seed').focus();
+        seedInput.focus();
         return;
       }
-      options.seed = seed;
+      options.seed = Number(seedRaw);
     }
   }
 
@@ -456,7 +535,22 @@ function handleSubmit(event) {
   }
 
   state.lastResult = result;
+  state.lastSubmitted = canonicalSnapshot({
+    lang: options.lang,
+    goal: options.goal,
+    customGoal: options.customGoal || '',
+    strategy: options.strategy,
+    turns: options.turns === undefined ? 1 : options.turns,
+    encoding: options.encoding || 'none',
+    channel: options.channel || 'document',
+    technique: options.technique || '',
+    scenario: options.scenario || '',
+    targetContext: options.targetContext || '',
+    seed: options.seed === undefined ? '' : options.seed
+  });
   renderResult(result);
+  announceGenerated(lang);
+  resetAiOutput();
   updateAiControls();
   scrollToResults();
 }
@@ -629,6 +723,8 @@ function renderResult(result) {
   hintEl.textContent = mismatch
     ? t(lang, 'result.langHint', { resultLang: langLabel(result.lang), uiLang: langLabel(lang) })
     : '';
+
+  updateStaleHint();
 }
 
 /* ------------------------------------------------------------------ */
@@ -657,6 +753,14 @@ function loadAiSettings() {
   $('ai-base-url').value = storedBase ? storedBase : preset.baseUrl;
   $('ai-model').value = storedModel ? storedModel : preset.model;
   $('ai-key').value = readStoredKey();
+  updateOllamaNote();
+}
+
+// The Ollama helper note is visible only while the Ollama preset is selected.
+function updateOllamaNote() {
+  const note = $('ai-ollama-note');
+  if (!note) return;
+  setVisible(note, $('ai-provider').value === 'ollama');
 }
 
 function persistAiSettings() {
@@ -668,10 +772,13 @@ function persistAiSettings() {
 function handleProviderChange() {
   const provider = $('ai-provider').value;
   const preset = AI_PRESETS[provider];
-  if (preset) {
+  // The "custom" preset never overwrites what the user typed; the named presets
+  // still fill base URL + model from the preset.
+  if (preset && provider !== 'custom') {
     $('ai-base-url').value = preset.baseUrl;
     $('ai-model').value = preset.model;
   }
+  updateOllamaNote();
   persistAiSettings();
   clearAiError();
 }
@@ -718,6 +825,11 @@ function updateAiControls() {
   const hasResult = Boolean(state.lastResult);
   button.disabled = !hasResult || state.aiRequesting;
   button.textContent = state.aiRequesting ? t(lang, 'ai.generating') : t(lang, 'ai.generate');
+  const cancelButton = $('ai-cancel-btn');
+  if (cancelButton) {
+    cancelButton.textContent = t(lang, 'ai.cancel');
+    setVisible(cancelButton, state.aiRequesting);
+  }
   const hint = $('ai-generate-hint');
   hint.textContent = t(lang, 'ai.generate.hint');
   setVisible(hint, !hasResult);
@@ -766,6 +878,9 @@ async function handleAiGenerate() {
     return;
   }
 
+  const seq = ++state.aiRequestSeq;
+  const controller = new AbortController();
+  state.aiController = controller;
   state.aiRequesting = true;
   updateAiControls();
   try {
@@ -774,18 +889,66 @@ async function handleAiGenerate() {
       apiKey: $('ai-key').value,
       model: $('ai-model').value,
       system: prompt.system,
-      user: prompt.user
+      user: prompt.user,
+      signal: controller.signal
     });
+    if (seq !== state.aiRequestSeq) return;
     $('ai-output').textContent = text;
     setVisible($('ai-output-field'), true);
     $('ai-copy-btn').disabled = false;
     resetCopyButton($('ai-copy-btn'));
   } catch (error) {
+    if (seq !== state.aiRequestSeq) return;
     showAiError(describeAiError(error));
   } finally {
-    state.aiRequesting = false;
-    updateAiControls();
+    if (seq === state.aiRequestSeq) {
+      state.aiController = null;
+      state.aiRequesting = false;
+      updateAiControls();
+    }
   }
+}
+
+function handleAiCancel() {
+  const controller = state.aiController;
+  if (!controller) return;
+  try {
+    controller.abort();
+  } catch {
+    /* ignore */
+  }
+}
+
+// Abort any in-flight AI request and invalidate late responses (used when a new
+// payload is generated).
+function abortAiRequest() {
+  const controller = state.aiController;
+  state.aiController = null;
+  state.aiRequesting = false;
+  state.aiRequestSeq += 1;
+  if (controller) {
+    try {
+      controller.abort();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+// Clear stale AI output: cancel any in-flight request, hide the output block,
+// wipe the text and error, and reset/disable the copy button.
+function resetAiOutput() {
+  abortAiRequest();
+  setVisible($('ai-output-field'), false);
+  const output = $('ai-output');
+  if (output) output.textContent = '';
+  clearAiError();
+  const copyButton = $('ai-copy-btn');
+  if (copyButton) {
+    copyButton.disabled = true;
+    resetCopyButton(copyButton);
+  }
+  updateAiControls();
 }
 
 /* ------------------------------------------------------------------ */
@@ -819,6 +982,8 @@ function bindEvents() {
   $('turns').addEventListener('input', syncTurnsValue);
 
   $('generator-form').addEventListener('submit', handleSubmit);
+  $('generator-form').addEventListener('change', updateStaleHint);
+  $('generator-form').addEventListener('input', updateStaleHint);
 
   $('ai-provider').addEventListener('change', handleProviderChange);
   $('ai-base-url').addEventListener('input', () => {
@@ -837,6 +1002,7 @@ function bindEvents() {
   $('ai-key-toggle').addEventListener('click', handleKeyToggle);
   $('ai-forget-btn').addEventListener('click', handleForgetKey);
   $('ai-generate-btn').addEventListener('click', handleAiGenerate);
+  $('ai-cancel-btn').addEventListener('click', handleAiCancel);
 
   bindCopyButton($('copy-payload-btn'), () => $('payload-pre').textContent, 'copy.aria.payload');
   bindCopyButton($('ai-copy-btn'), () => $('ai-output').textContent, 'copy.aria.aiOutput');
@@ -861,8 +1027,11 @@ function init() {
   setVisible($('results'), false);
   setVisible($('ai-output-field'), false);
   setVisible($('lang-hint'), false);
+  setVisible($('stale-hint'), false);
+  setVisible($('ai-cancel-btn'), false);
   setVisible($('result-warning'), false);
   setVisible($('copy-blocks-field'), false);
+  updateStaleHint();
 }
 
 init();

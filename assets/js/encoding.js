@@ -81,10 +81,14 @@ function scrambleWord(word, rng) {
   return chars[0] + rotated.join('') + chars[chars.length - 1];
 }
 
+// Unicode letters only: excludes symbols such as `×` (U+00D7) and `÷` (U+00F7),
+// which the old [A-Za-zÀ-ÿ] range wrongly swallowed (v0.1.1 fix).
+const TYPO_WORD_RE = /^[\p{L}]{4,}$/u;
+
 function toTypoglycemia(text, rng) {
   return text
     .split(/(\s+)/)
-    .map((segment) => (/^[A-Za-zÀ-ÿ]{4,}$/.test(segment) ? scrambleWord(segment, rng) : segment))
+    .map((segment) => (TYPO_WORD_RE.test(segment) ? scrambleWord(segment, rng) : segment))
     .join('');
 }
 

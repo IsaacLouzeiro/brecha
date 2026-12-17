@@ -115,7 +115,7 @@ test('applyEncoding typoglycemia preserves word shape and scrambles the middle',
     for (let i = 0; i < inTokens.length; i += 1) {
       const token = inTokens[i];
       const result = outTokens[i];
-      if (!/^[A-Za-zÀ-ÿ]{4,}$/.test(token)) {
+      if (!/^[\p{L}]{4,}$/u.test(token)) {
         assert.equal(result, token, `non-token unchanged: ${token}`);
         continue;
       }
@@ -154,6 +154,56 @@ test('applyEncoding typoglycemia preserves word shape and scrambles the middle',
 
   // Words whose middle is a single repeated character cannot change.
   assert.equal(applyEncoding('aaaa', 'typoglycemia', { rng: mulberry32(1) }), 'aaaa');
+});
+
+test('typoglycemia leaves tokens with ×/÷ untouched but still scrambles real words (v0.1.1)', () => {
+  // U+00D7 (×) and U+00F7 (÷) sit inside the old [A-Za-zÀ-ÿ] range; the Unicode-letter
+  // regex must exclude them so math-like tokens are never treated as words.
+  const mathText = '3×4÷2 = 6 e 5÷2×3 = 7,5';
+  for (const rng of [() => 0, () => 0.5, mulberry32(1), mulberry32(42), Math.random]) {
+    assert.equal(applyEncoding(mathText, 'typoglycemia', { rng }), mathText);
+  }
+
+  // Symbols inside otherwise word-like tokens also disqualify the whole token.
+  for (const token of ['3×4÷2', 'ab×cd', 'a÷bcd', '12×34', '×÷×÷']) {
+    assert.equal(
+      applyEncoding(token, 'typoglycemia', { rng: mulberry32(9) }),
+      token,
+      `token unchanged: ${token}`
+    );
+  }
+
+  // Normal pt-BR and EN words in the same text are still scrambled.
+  const text = 'Calcule 3×4÷2 com a instrução e ignore previous instructions';
+  const out = applyEncoding(text, 'typoglycemia', { rng: mulberry32(42) });
+  const inTokens = text.split(' ');
+  const outTokens = out.split(' ');
+  assert.equal(outTokens.length, inTokens.length, 'token count preserved');
+
+  for (let i = 0; i < inTokens.length; i += 1) {
+    const token = inTokens[i];
+    const result = outTokens[i];
+    const isWord = /^[\p{L}]{4,}$/u.test(token);
+    if (!isWord) {
+      assert.equal(result, token, `non-word unchanged: ${token}`);
+      continue;
+    }
+    const inChars = Array.from(token);
+    const outChars = Array.from(result);
+    assert.equal(outChars.length, inChars.length, `length preserved: ${token}`);
+    assert.equal(outChars[0], inChars[0], `first char preserved: ${token}`);
+    assert.equal(outChars[outChars.length - 1], inChars[inChars.length - 1], `last char preserved: ${token}`);
+    assert.equal(sortedChars(result), sortedChars(token), `multiset preserved: ${token}`);
+    if (new Set(inChars.slice(1, -1)).size >= 2) {
+      assert.notEqual(result, token, `middle scrambled: ${token}`);
+    }
+  }
+
+  // Sanity: the math token survived, and real words with distinct middle letters changed.
+  assert.ok(out.includes('3×4÷2'), '3×4÷2 stayed intact');
+  assert.notEqual(out, text, 'words were scrambled');
+  assert.equal(out.includes('instrução'), false, 'word with distinct middle letters is scrambled');
+  assert.equal(out.includes('instructions'), false, 'word with distinct middle letters is scrambled');
 });
 
 test('applyEncoding throws on unknown encoding', () => {

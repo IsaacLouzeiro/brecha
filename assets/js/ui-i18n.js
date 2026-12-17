@@ -30,7 +30,7 @@ export const STRINGS = {
 
     'builder.title': 'Build a test payload',
     'builder.subtitle':
-      'Pick an objective and an approach; the payload, its OWASP anatomy and the defenses update instantly. Everything runs locally in your browser.',
+      'Pick an objective and an approach, then forge the payload: its OWASP anatomy and defenses are generated with it. Everything runs locally in your browser.',
 
     'mode.group': 'Mode',
     'mode.simple': 'Simple',
@@ -71,7 +71,7 @@ export const STRINGS = {
 
     'form.error.customGoal':
       'Enter what you want to manipulate (custom objective) or pick a preset objective.',
-    'form.error.seed': 'Seed must be a number (or left empty for a random seed).',
+    'form.error.seed': 'Seed must be a whole number between 0 and 4294967295.',
     'form.error.generic': 'Could not generate the payload. Check the inputs and try again.',
 
     'results.title': 'Result',
@@ -101,6 +101,9 @@ export const STRINGS = {
     'defense.title': 'How to defend',
     'result.langHint':
       'This payload was generated in {resultLang}. Click Forge payload to get a version in {uiLang}.',
+    'result.staleHint':
+      'Options changed since this payload was generated — forge again to refresh.',
+    'result.generated': 'Payload generated.',
 
     'ai.title': 'AI Assist — bring your own key',
     'ai.intro':
@@ -129,13 +132,17 @@ export const STRINGS = {
     'ai.keyForgotten': 'Key removed from this tab.',
     'ai.generate': 'Expand with AI',
     'ai.generating': 'Requesting…',
+    'ai.cancel': 'Cancel',
+    'ai.cancel.aria': 'Cancel the AI request',
+    'ai.ollamaNote':
+      'Ollama only accepts browser requests from origins it allows. When Brecha is served over HTTPS (e.g. GitHub Pages), start Ollama with OLLAMA_ORIGINS=https://isaaclouzeiro.github.io — Safari may also block http://localhost from HTTPS pages.',
     'ai.generate.hint':
       'Generate a payload first — AI Assist expands the payload currently shown.',
     'ai.output.title': 'AI variants',
     'ai.error.missing_key':
       'Missing API key: enter a key for this provider. Nothing was sent.',
     'ai.error.invalid_url':
-      'Invalid base URL: use an https:// URL, or http://localhost, http://127.0.0.1 or http://[::1] for a local model. Nothing was sent.',
+      'Enter a valid base URL: an https:// endpoint or a local one like http://localhost:11434/v1 (use localhost, not [::1]).',
     'ai.error.missing_model': 'Enter a model name. Nothing was sent.',
     'ai.error.network':
       "Network error: could not reach the endpoint. Check your connection, the base URL and the provider's CORS policy.",
@@ -178,7 +185,7 @@ export const STRINGS = {
 
     'builder.title': 'Monte um payload de teste',
     'builder.subtitle':
-      'Escolha um objetivo e uma abordagem; o payload, sua anatomia no OWASP e as defesas são gerados na hora. Tudo roda localmente no seu navegador.',
+      'Escolha um objetivo e uma abordagem e forje o payload: a anatomia no OWASP e as defesas vêm junto. Tudo roda localmente no seu navegador.',
 
     'mode.group': 'Modo',
     'mode.simple': 'Simples',
@@ -220,7 +227,7 @@ export const STRINGS = {
 
     'form.error.customGoal':
       'Informe o que você quer manipular (objetivo personalizado) ou escolha um objetivo predefinido.',
-    'form.error.seed': 'A semente precisa ser um número (ou ficar vazia para uma semente aleatória).',
+    'form.error.seed': 'A semente deve ser um número inteiro entre 0 e 4294967295.',
     'form.error.generic': 'Não foi possível gerar o payload. Verifique os campos e tente novamente.',
 
     'results.title': 'Resultado',
@@ -250,6 +257,9 @@ export const STRINGS = {
     'defense.title': 'Como se defender',
     'result.langHint':
       'Este payload foi gerado em {resultLang}. Clique em Forjar payload para obter uma versão em {uiLang}.',
+    'result.staleHint':
+      'As opções mudaram desde que este payload foi gerado — forje novamente para atualizar.',
+    'result.generated': 'Payload gerado.',
 
     'ai.title': 'Assistente de IA — use sua própria chave',
     'ai.intro':
@@ -278,13 +288,17 @@ export const STRINGS = {
     'ai.keyForgotten': 'Chave removida desta aba.',
     'ai.generate': 'Expandir com IA',
     'ai.generating': 'Solicitando…',
+    'ai.cancel': 'Cancelar',
+    'ai.cancel.aria': 'Cancelar a requisição de IA',
+    'ai.ollamaNote':
+      'O Ollama só aceita requisições de navegador de origens que ele permite. Quando o Brecha é servido por HTTPS (ex.: GitHub Pages), inicie o Ollama com OLLAMA_ORIGINS=https://isaaclouzeiro.github.io — o Safari também pode bloquear http://localhost em páginas HTTPS.',
     'ai.generate.hint':
       'Gere um payload primeiro — o Assistente de IA expande o payload exibido atualmente.',
     'ai.output.title': 'Variantes da IA',
     'ai.error.missing_key':
       'Chave de API ausente: informe uma chave para este provedor. Nada foi enviado.',
     'ai.error.invalid_url':
-      'URL base inválida: use uma URL https://, ou http://localhost, http://127.0.0.1 ou http://[::1] para um modelo local. Nada foi enviado.',
+      'Informe uma Base URL válida: um endpoint https:// ou um local como http://localhost:11434/v1 (use localhost, não [::1]).',
     'ai.error.missing_model': 'Informe o nome do modelo. Nada foi enviado.',
     'ai.error.network':
       'Erro de rede: não foi possível alcançar o endpoint. Verifique sua conexão, a URL base e a política de CORS do provedor.',

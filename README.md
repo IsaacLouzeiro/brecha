@@ -14,6 +14,25 @@ There is no backend, no build step, no runtime dependency, no account and no tra
 
 ---
 
+## What's new in v0.1.1
+
+A fixes-and-polish release after the first public review. Everything from v0.1.0 stays as built, with these changes:
+
+- **CSP + IPv6 loopback** — browsers ignore IPv6-literal host sources in CSP, so `connect-src` keeps **no** IPv6 literal (no invalid-source console warning) and `ai.js` rejects `[::1]` base URLs with a clear localized message pointing to `http://localhost:<port>` (which resolves to `::1` and matches the CSP by name). (See the note under [Limitations](#limitations-and-non-goals-v011).)
+- **Honest subtitle + stale-result hint** — the builder subtitle no longer promises that the result updates instantly. When options change after a payload was forged, a localized `#stale-hint` banner reminds you to forge again; it clears on the next generation. No auto-regeneration.
+- **Fresh payloads clear AI output** — forging a new payload aborts any in-flight AI request, hides the AI variants block, clears the AI error and resets/disables its copy button; late responses are ignored.
+- **Strict seed validation** — the engine now requires a seed that is an integer in `0..4294967295` (throws otherwise, with no silent truncation or 32-bit aliasing); the UI validates the same range before generating and shows a localized error, focusing the seed field.
+- **Typoglycemia leaves math symbols alone** — the scramble only touches tokens made of Unicode letters (4+ characters), so `3×4÷2` and similar tokens stay intact.
+- **Ollama helper note** — a localized note appears only when the Ollama preset is selected, explaining `OLLAMA_ORIGINS` for HTTPS origins and the Safari caveat.
+- **Cancel an AI request** — a Cancel button appears while AI Assist is requesting; it aborts the request (distinct from the 60 s timeout) and shows a localized "request cancelled" message with the controls re-enabled.
+- **Custom preset keeps your values** — switching to *Custom* never overwrites the base URL and model you typed; named presets still fill their defaults.
+- **Accessibility** — `aria-live` was moved off the whole results section to a short visually-hidden `#result-status` message, and focus moves to the result title after each generation.
+- **SEO & social card** — static canonical, Open Graph and Twitter Card tags in `<head>`, plus `assets/og-card.png` (1200×630).
+- **Site hygiene** — `robots.txt`, `sitemap.xml` and a branded bilingual `404.html` (no JavaScript, same CSP).
+- **Version** — `0.1.1` in the engine constant, header badge and footer.
+
+---
+
 ## Safety notice
 
 > **For authorized security testing and education only. Test only systems you own or have written permission to test.**
@@ -35,7 +54,8 @@ There is no backend, no build step, no runtime dependency, no account and no tra
 - **AI Assist (BYOK)** — optional expansion into three variants through your own OpenAI-compatible endpoint, called directly from the browser.
 - **Privacy by architecture** — static files only; no analytics, no cookies, no external requests on load; no fonts, scripts or images from third parties.
 - **Strict Content Security Policy** — no inline scripts, styles or event handlers; all dynamic text is rendered with `textContent`.
-- **Accessible and responsive** — keyboard-first focus rings, labeled controls, live regions, contrast ≥ 4.5:1, no horizontal overflow at 360 px.
+- **Accessible and responsive** — keyboard-first focus rings, labeled controls, a short polite status message for screen readers, focus moved to the result title after generating, contrast ≥ 4.5:1, no horizontal overflow at 360 px.
+- **Discoverable** — canonical URL, Open Graph and Twitter Card metadata with a 1200×630 social card (`assets/og-card.png`), `robots.txt`, `sitemap.xml` and a branded bilingual `404.html`.
 - **Zero dependencies** — plain HTML, CSS and native ES modules; tests use Node's built-in test runner.
 
 ---
@@ -51,6 +71,8 @@ python3 -m http.server 8080
 ```
 
 Any static file server works (`npx serve`, `caddy file-server`, nginx, GitHub Pages...). To deploy your own copy, publish the repository root as static files — see `.github/workflows/pages.yml` if you prefer GitHub Actions over branch-based Pages.
+
+**Local hosting / self-hosting:** the app runs locally from the repository root as-is — every resource path in `index.html` and the ES module imports is relative (`./assets/...`), there is no host-dependent logic, and no build step is needed. `robots.txt`, `sitemap.xml`, the `canonical` / Open Graph / Twitter URLs and `404.html` (which uses absolute `/brecha/...` paths) are deploy artifacts for the GitHub Pages **project URL** (`https://isaaclouzeiro.github.io/brecha/`); they do not affect local operation. If you self-host at a domain root, adjust the two `/brecha/...` paths in `404.html` (stylesheet `href` and home link) and the absolute URLs in the meta tags, `sitemap.xml` and `robots.txt` to your own origin.
 
 ---
 
@@ -114,7 +136,7 @@ Six scenarios pre-fill a realistic target context and add a scenario-specific de
 
 ### Seeds and reproducibility
 
-Leave **Seed** empty for a random run or set a number to make the run reproducible: the same settings and seed always yield the same technique, payload and anatomy. The seed is shown as a chip in the result summary.
+Leave **Seed** empty for a random run or set a number to make the run reproducible: the same settings and seed always yield the same technique, payload and anatomy. The seed is shown as a chip in the result summary. A seed must be a whole number between `0` and `4294967295` (both inclusive); anything else — decimals, negatives, out-of-range values, letters — is rejected with a localized error and the seed field receives focus. `0` is a valid seed, and the value is never silently truncated or wrapped.
 
 ### Reading the result
 
@@ -142,16 +164,18 @@ AI Assist is optional and never runs automatically.
    | Custom | *(you fill it)* | *(you fill it)* | Yes unless localhost |
 
 3. Enter your key (masked; use the Show/Hide toggle if you need to check it) and click **Expand with AI**. The request is a `POST {baseUrl}/chat/completions` with `{ model, messages: [system, user], temperature: 0.9, stream: false }`, sent straight from your browser to the endpoint you configured.
-4. The three returned variants appear in the **AI variants** block with their own copy button. AI output is untrusted text — review it before use.
+4. While the request is in flight the primary button reads *Requesting…* and a **Cancel** button appears; cancelling aborts the request immediately and shows a localized *request cancelled* message (the 60 s timeout is reported separately).
+5. The three returned variants appear in the **AI variants** block with their own copy button. AI output is untrusted text — review it before use. Forging a new payload cancels any in-flight request and clears the AI variants block, error and copy state.
+6. Selecting **Ollama** shows a helper note about `OLLAMA_ORIGINS` (needed when Brecha is served over HTTPS, e.g. GitHub Pages) and the Safari caveat for `http://localhost` from HTTPS pages. Selecting **Custom** keeps whatever base URL and model you typed.
 
 **Privacy and storage**
 
 - The API key is kept **only in `sessionStorage` under `brecha.aiKey`** and is cleared when the tab closes. **Forget key** clears it immediately.
 - The key is **never** written to `localStorage`, never placed in a URL, never logged, and never sent anywhere except the endpoint you configure. Error details from the provider are redacted if they echo the key.
 - Provider, base URL and model are stored in `localStorage` (`brecha.aiProvider`, `brecha.aiBaseUrl`, `brecha.aiModel`); the interface language is stored in `brecha.lang`.
-- URL validation: `https://` is accepted; `http://` is accepted **only** for `localhost`, `127.0.0.1` and `[::1]`; URLs containing credentials are rejected.
+- URL validation: `https://` is accepted; `http://` is accepted **only** for `localhost` and `127.0.0.1`; IPv6-literal loopback hosts (`[::1]` / `::1`) are rejected as `invalid_url` with a localized message telling you to use `http://localhost:<port>`; URLs containing credentials are rejected.
 - A local Ollama endpoint needs no key and receives no `Authorization` header. For any non-local endpoint, an empty key produces a localized "missing API key" error and **nothing is sent**.
-- Requests time out after 60 seconds; there are no automatic retries and no request on page load.
+- Requests time out after 60 seconds and can be cancelled by you at any time; there are no automatic retries and no request on page load.
 
 ---
 
@@ -179,16 +203,35 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 
 ---
 
+## Site files, SEO and social card
+
+| File | Purpose |
+|---|---|
+| `robots.txt` | Allows all crawlers (`Allow: /`) and points to the sitemap at `https://isaaclouzeiro.github.io/brecha/sitemap.xml`. |
+| `sitemap.xml` | Valid XML sitemap with the single site URL (`https://isaaclouzeiro.github.io/brecha/`) and `lastmod` `2026-12-17`. |
+| `404.html` | Branded bilingual not-found page served by GitHub Pages. Static (no JavaScript), same CSP as the app, absolute `/brecha/...` paths, links back to `/brecha/`, EN and PT-BR side by side. |
+| `assets/og-card.png` | 1200×630 PNG social card (screenshot of the home page in English), referenced by `og:image` and `twitter:image`. |
+
+`index.html` carries static `canonical`, Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` with width/height/alt, `og:locale` `en_US` and `og:locale:alternate` `pt_BR`) and Twitter (`twitter:card` `summary_large_image`) tags with absolute `https://isaaclouzeiro.github.io/brecha/...` URLs.
+
+**SEO limitation (v0.1.1):** the whole app is a single URL and the language is switched client-side — the page is served in English by default and the static metadata is English, with `og:locale:alternate` advertising the Portuguese version. Per-language URLs and `hreflang` alternates are on the [roadmap](ROADMAP.md); they would need routing or a build step, which a zero-build static app intentionally avoids.
+
+---
+
 ## Project structure
 
 ```
 .
-├── index.html                 single-page markup (semantic sections, CSP meta)
+├── index.html                 single-page markup (semantic sections, CSP + OG/Twitter meta)
+├── 404.html                   branded bilingual not-found page (no JS, same CSP, /brecha/ paths)
+├── robots.txt                 allow-all + sitemap pointer
+├── sitemap.xml                single-URL sitemap (site root)
 ├── assets/
+│   ├── og-card.png            1200×630 social card (screenshot of the home page)
 │   ├── css/styles.css         all styling ("field notebook" theme)
 │   └── js/
 │       ├── app.js             UI controller (imports engine, ai, ui-i18n)
-│       ├── ai.js              BYOK OpenAI-compatible client (fetch)
+│       ├── ai.js              BYOK OpenAI-compatible client (fetch, AbortSignal)
 │       ├── ui-i18n.js         UI strings (en, pt-BR) + t() helper
 │       ├── catalog.js         goals, approaches, scenarios, carriers, encodings, 22 techniques, defenses
 │       ├── encoding.js        base64Utf8, stripInvisible, applyEncoding
@@ -196,8 +239,8 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 ├── tests/
 │   ├── index.js               entry point for `node --test tests/`
 │   ├── catalog.test.mjs       catalog integrity and localization tests
-│   ├── encoding.test.mjs      encoding invariants
-│   └── engine.test.mjs        generation matrix, determinism, validation, AI prompt
+│   ├── encoding.test.mjs      encoding invariants incl. typoglycemia letter-only rule
+│   └── engine.test.mjs        generation matrix, determinism, seed validation, AI prompt
 ├── docs/
 │   └── OWASP-LLM01-STUDY.md   research study behind the design (PT-BR)
 ├── README.md
@@ -216,15 +259,17 @@ Requirements: Node.js (developed and verified on Node 25; uses only the built-in
 node --test tests/
 ```
 
-Current suite: **29 tests, 0 failures**, covering:
+Current suite: **31 tests, 0 failures**, covering:
 
 - catalog integrity (7 goals, 7 approaches, 6 scenarios, 5 carriers, 5 encodings, 22 techniques; localization parity; template placeholders; no `<script>` in templates),
-- encoding invariants (UTF-8 Base64, invisible-character stripping, zero-width round-trip, leetspeak, typoglycemia shape preservation),
+- encoding invariants (UTF-8 Base64, invisible-character stripping, zero-width round-trip, leetspeak, typoglycemia shape preservation and the letter-only rule that leaves tokens containing `×`/`÷` untouched),
 - generation matrix across every technique × preset goal × both languages, plus custom goals,
 - determinism with fixed seeds, option normalization, scenario/target-context resolution,
+- seed validation: integer in `0..4294967295` accepted, decimals/negatives/out-of-range/non-numeric rejected with a throw (no truncation, no aliasing), `-0` normalized to `0`,
 - multi-turn turns, all five indirect carriers, split copy blocks, obfuscation recovery,
 - validation errors for invalid options,
-- `buildAiPrompt` outputs in both languages.
+- `buildAiPrompt` outputs in both languages,
+- engine version constant (`0.1.1`).
 
 The engine is pure ESM with no DOM references, so the same modules run in the browser and in Node.
 
@@ -239,13 +284,17 @@ The engine is pure ESM with no DOM references, so the same modules run in the br
 
 ---
 
-## Limitations and non-goals (v0.1.0)
+## Limitations and non-goals (v0.1.1)
 
 - **No guarantee of bypass.** Brecha produces test inputs; whether a target is vulnerable must be measured against your authorized system.
 - **No automatic sending, scanning or evaluation.** Payloads are generated locally for you to copy; nothing is sent to any target.
 - **No backend, accounts, database or analytics** by design.
 - **Text only.** No image, audio, PDF or multimodal payloads yet, no detector/sanitizer mode, no export/share links.
 - **Two languages only** (`en`, `pt-BR`); the architecture allows adding more.
+- **SEO is single-URL.** Brecha is one static page whose language is switched client-side (EN by default, PT-BR stored in `localStorage`), so crawlers index a single English URL with `og:locale` / `og:locale:alternate` metadata. There are no per-language URLs or `hreflang` alternates; that needs routing or a build step and is on the [roadmap](ROADMAP.md).
+- **IPv6 loopback and CSP.** Browsers ignore IPv6-literal host-sources in CSP (`http://[::1]:*` logs an invalid-source warning and the request is blocked), so the CSP deliberately lists only `http://localhost:*` and `http://127.0.0.1:*`. Brecha therefore rejects `[::1]` base URLs with a localized `invalid_url` message telling you to use `http://localhost:<port>`, which resolves to `::1` on IPv6-first systems and matches the CSP by name.
+- **Engine errors are English-only.** The UI pre-validates the paths a user can reach (including the seed), so the remaining engine error messages are rare and stay in English even under the PT-BR interface. Localizing them is on the [roadmap](ROADMAP.md).
+- **No auto-regeneration.** Changing an option after forging shows a hint that the result is stale instead of re-generating on every keystroke.
 - **AI Assist** targets OpenAI-compatible `/chat/completions` endpoints only, is non-streaming, and its output is untrusted text to review manually.
 - **Copy fallback** depends on browser clipboard permissions; a real click on the page is required for the primary Clipboard API path.
 - **Templates are generic.** They intentionally avoid real companies, people, URLs and harmful content, which makes them educational and safe but not target-specific.
@@ -270,6 +319,8 @@ MIT — Copyright (c) 2026 Isaac Louzeiro. See [`LICENSE`](LICENSE).
 - **Resultado** — payload completo, turnos, blocos de cópia, anatomia do ataque (entrega, propagação, ofuscação) e "Como se defender". Tudo em inglês e português do Brasil.
 - **Assistente de IA (sua chave)** — opcional; usa sua própria chave OpenAI-compatível ou um Ollama local, direto do navegador, com a chave guardada apenas no `sessionStorage` (`brecha.aiKey`) desta aba e apagada ao fechá-la.
 - **Segurança** — CSP estrita, sem scripts/estilos em linha, todo texto dinâmico inserido via `textContent`, nenhuma requisição externa ao carregar a página.
+- **Arquivos do site e SEO** — `robots.txt`, `sitemap.xml`, página `404.html` bilíngue, cartão social `assets/og-card.png` (1200×630) e metadados Open Graph/Twitter. O site é um único URL com o idioma trocado no cliente (EN por padrão); URLs por idioma/hreflang estão no roadmap.
+- **Novidades da v0.1.1** — validação estrita de semente (inteiro de 0 a 4294967295), aviso de resultado desatualizado quando as opções mudam, cancelamento de requisições de IA, saída de IA limpa ao forjar novo payload, nota do Ollama, acessibilidade do resultado e higiene de SEO.
 
 > **Somente para testes de segurança autorizados e educação. Teste apenas sistemas próprios ou com permissão por escrito.**
 

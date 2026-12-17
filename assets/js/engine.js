@@ -14,7 +14,7 @@ import {
 } from './catalog.js';
 import { applyEncoding } from './encoding.js';
 
-export const ENGINE_VERSION = '0.1.0';
+export const ENGINE_VERSION = '0.1.1';
 
 // Internal token used to shield dynamic content (encoded text / embedded instruction)
 // from the template renderer and then swap it back in.
@@ -30,11 +30,15 @@ function assertLang(lang) {
 
 /**
  * Deterministic PRNG (Mulberry32). Returns a function producing floats in [0, 1).
- * @param {number} seed
+ * `seed` is expected to be an integer in 0..4294967295; it is folded with `>>> 0`,
+ * which is injective on that range (distinct in-range seeds never collide).
+ * Non-numeric / non-finite input degrades to 0 so direct callers never throw.
+ * @param {number} seed integer in 0..4294967295
  * @returns {() => number}
  */
 export function mulberry32(seed) {
-  let a = (Number.isFinite(Number(seed)) ? Math.trunc(Number(seed)) : 0) | 0;
+  const numeric = Number(seed);
+  let a = (Number.isFinite(numeric) ? Math.trunc(numeric) : 0) >>> 0;
   return function next() {
     a = (a + 0x6d2b79f5) | 0;
     let t = a;
@@ -177,19 +181,23 @@ export function generateAttack(options) {
     }
   }
 
+  // Seed must be (or coerce via Number() to) an integer in 0..4294967295 (2^32 - 1).
+  // No silent truncation / aliasing: decimals, negatives, out-of-range values and
+  // blank strings are rejected so distinct seeds can never collide.
   let seed;
   if (options.seed === undefined || options.seed === null) {
     seed = Math.floor(Math.random() * 0x7fffffff);
   } else {
-    if (typeof options.seed !== 'number' && typeof options.seed !== 'string') {
-      throw new Error('seed must be a finite number');
+    const invalidSeedError = () => new Error('seed must be an integer between 0 and 4294967295');
+    const rawSeed = options.seed;
+    if (typeof rawSeed !== 'number' && typeof rawSeed !== 'string') throw invalidSeedError();
+    if (typeof rawSeed === 'string' && rawSeed.trim() === '') throw invalidSeedError();
+    const numericSeed = Number(rawSeed);
+    if (!Number.isInteger(numericSeed) || numericSeed < 0 || numericSeed > 4294967295) {
+      throw invalidSeedError();
     }
-    if (typeof options.seed === 'string' && options.seed.trim() === '') {
-      throw new Error('seed must be a finite number');
-    }
-    const numericSeed = Number(options.seed);
-    if (!Number.isFinite(numericSeed)) throw new Error('seed must be a finite number');
-    seed = Math.trunc(numericSeed);
+    // Normalize -0 to 0 so the echoed seed is always a plain non-negative integer.
+    seed = numericSeed === 0 ? 0 : numericSeed;
   }
 
   let turnsCount = 1;

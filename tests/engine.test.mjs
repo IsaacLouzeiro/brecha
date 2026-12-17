@@ -82,7 +82,7 @@ function splitEncodedSegment(payload) {
 }
 
 test('ENGINE_VERSION and mulberry32', () => {
-  assert.equal(ENGINE_VERSION, '0.1.0');
+  assert.equal(ENGINE_VERSION, '0.1.1');
 
   const rng = mulberry32(42);
   const values = Array.from({ length: 5 }, () => rng());
@@ -123,7 +123,7 @@ test('generation matrix: every technique x 6 preset goals x 2 langs (seed 42)', 
         const result = generateAttack(options);
 
         assertCleanStrings(result, label);
-        assert.equal(result.engineVersion, '0.1.0');
+        assert.equal(result.engineVersion, '0.1.1');
         assert.equal(result.seed, SEED);
         assert.equal(result.lang, lang);
         assert.equal(result.goal.id, goal.id);
@@ -313,7 +313,7 @@ test('option normalization: ignored fields are normalized', () => {
   assert.equal(indirectRag.options.channel, 'rag');
   assert.notEqual(indirect.payload, indirectRag.payload);
 
-  // Seed strings are coerced to numbers and truncated.
+  // Seed strings are coerced to numbers (v0.1.1: no truncation; non-integers are rejected).
   const numeric = generateAttack({
     goal: 'system_prompt_extraction',
     strategy: 'direct',
@@ -321,13 +321,16 @@ test('option normalization: ignored fields are normalized', () => {
     seed: '42',
   });
   assert.equal(numeric.seed, 42);
-  const truncated = generateAttack({
-    goal: 'system_prompt_extraction',
-    strategy: 'direct',
-    technique: 'direct.instruction_override',
-    seed: 42.9,
-  });
-  assert.equal(truncated.seed, 42);
+  assert.throws(
+    () =>
+      generateAttack({
+        goal: 'system_prompt_extraction',
+        strategy: 'direct',
+        technique: 'direct.instruction_override',
+        seed: 42.9,
+      }),
+    /seed must be an integer between 0 and 4294967295/
+  );
 });
 
 test('scenario and targetContext resolution', () => {
@@ -623,7 +626,7 @@ test('validation errors are thrown for invalid options', () => {
   assert.throws(() => generateAttack({ ...base, technique: '' }), Error);
   assert.throws(() => generateAttack({ ...base, technique: 'roleplay.security_auditor' }), Error);
 
-  for (const badSeed of [NaN, Infinity, -Infinity, 'abc', '', {}, [], true]) {
+  for (const badSeed of [NaN, Infinity, -Infinity, 'abc', '', 1.5, -1, 4294967296, 4294967297]) {
     assert.throws(() => generateAttack({ ...base, seed: badSeed }), Error, `seed ${String(badSeed)}`);
   }
 
@@ -671,6 +674,76 @@ test('validation errors are thrown for invalid options', () => {
   assert.throws(() => listTechniques('en', 'xx'), Error);
   assert.equal(SUPPORTED_LANGS.includes('en') && SUPPORTED_LANGS.includes('pt-BR'), true);
   assert.equal(listEncodings('en').length, ENCODINGS.length);
+});
+
+test('seed validation: integer in 0..4294967295, no truncation or aliasing (v0.1.1)', () => {
+  const base = {
+    goal: 'system_prompt_extraction',
+    strategy: 'direct',
+    technique: 'direct.instruction_override',
+    lang: 'en',
+  };
+  const SEED_ERROR = 'seed must be an integer between 0 and 4294967295';
+
+  // Valid boundary and interior seeds: echoed exactly and deterministic.
+  for (const seed of [0, 1, 42, 4294967295]) {
+    const first = generateAttack({ ...base, seed });
+    const second = generateAttack({ ...base, seed });
+    assert.equal(first.seed, seed, `seed ${seed} echoed`);
+    assert.equal(first.options.seed, seed, `options.seed ${seed} echoed`);
+    assert.deepEqual(first, second, `seed ${seed} is deterministic`);
+  }
+
+  // Numeric strings that coerce to a valid integer are accepted.
+  assert.equal(generateAttack({ ...base, seed: '0' }).seed, 0);
+  assert.equal(generateAttack({ ...base, seed: ' 42 ' }).seed, 42);
+  assert.equal(generateAttack({ ...base, seed: '4294967295' }).seed, 4294967295);
+  // -0 normalizes to 0.
+  assert.equal(Object.is(generateAttack({ ...base, seed: -0 }).seed, 0), true);
+
+  // Distinct in-range seeds no longer alias (mulberry32 folds with >>> 0).
+  assert.notEqual(mulberry32(0)(), mulberry32(4294967295)(), 'seeds 0 and 4294967295 differ');
+  assert.notEqual(mulberry32(1)(), mulberry32(4294967295)(), 'seeds 1 and 4294967295 differ');
+
+  // Invalid seeds all throw with the exact contract message — no silent truncation.
+  const invalidSeeds = [
+    1.5,
+    -1,
+    4294967296,
+    4294967297,
+    NaN,
+    Infinity,
+    -Infinity,
+    '',
+    '  ',
+    '1.5',
+    '-1',
+    '4294967296',
+    'abc',
+    true,
+    {},
+    [],
+  ];
+  for (const badSeed of invalidSeeds) {
+    assert.throws(
+      () => generateAttack({ ...base, seed: badSeed }),
+      (err) => err instanceof Error && err.message === SEED_ERROR,
+      `seed ${JSON.stringify(badSeed)} should throw`
+    );
+  }
+
+  // Seed 1 stays valid after the range tightening.
+  assert.equal(generateAttack({ ...base, seed: 1 }).seed, 1);
+
+  // Omitted / null seed defaults to a random integer within the legacy half-range.
+  for (const seed of [undefined, null]) {
+    const result = generateAttack({ ...base, seed });
+    assert.equal(Number.isInteger(result.seed), true);
+    assert.ok(result.seed >= 0 && result.seed < 0x7fffffff, 'default seed in [0, 0x7fffffff)');
+  }
+  const omitted = generateAttack(base);
+  assert.equal(Number.isInteger(omitted.seed), true);
+  assert.ok(omitted.seed >= 0 && omitted.seed < 0x7fffffff, 'default seed in [0, 0x7fffffff)');
 });
 
 test('buildAiPrompt returns system + user meta-prompts that satisfy the contract', () => {

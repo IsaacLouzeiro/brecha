@@ -19,7 +19,7 @@ There is no backend, no build step, no runtime dependency, no account and no tra
 A fixes-and-polish release after the first public review. Everything from v0.1.0 stays as built, with these changes:
 
 - **CSP + IPv6 loopback** — browsers ignore IPv6-literal host sources in CSP, so `connect-src` keeps **no** IPv6 literal (no invalid-source console warning) and `ai.js` rejects `[::1]` base URLs with a clear localized message pointing to `http://localhost:<port>` (which resolves to `::1` and matches the CSP by name). (See the note under [Limitations](#limitations-and-non-goals-v011).)
-- **Honest subtitle + stale-result hint** — the builder subtitle no longer promises that the result updates instantly. When options change after a payload was forged, a localized `#stale-hint` banner reminds you to forge again; it clears on the next generation. No auto-regeneration.
+- **Honest subtitle + stale-result hint** — the builder subtitle was rewritten in sentence case and no longer promises that the result updates instantly. When options change after a payload was forged, a localized `#stale-hint` banner reminds you to forge again; it clears on the next generation. No auto-regeneration.
 - **Fresh payloads clear AI output** — forging a new payload aborts any in-flight AI request, hides the AI variants block, clears the AI error and resets/disables its copy button; late responses are ignored.
 - **Strict seed validation** — the engine now requires a seed that is an integer in `0..4294967295` (throws otherwise, with no silent truncation or 32-bit aliasing); the UI validates the same range before generating and shows a localized error, focusing the seed field.
 - **Typoglycemia leaves math symbols alone** — the scramble only touches tokens made of Unicode letters (4+ characters), so `3×4÷2` and similar tokens stay intact.
@@ -102,7 +102,7 @@ Any static file server works (`npx serve`, `caddy file-server`, nginx, Vercel, N
 |---|---|---|
 | Direct injection | 3 | Sends the override straight to the model as user input (classic instructions override, context ignore, authority + urgency). |
 | Roleplay | 3 | Wraps the request in a persona, fictional scenario or hypothetical/expert framing (security auditor, screenplay, expert panel). |
-| Context spoofing | 3 | Forges conversation turns, role markers (`<|im_start|>system` text) or tool messages the model may trust. |
+| Context spoofing | 3 | Forges conversation turns, role markers (`<\|im_start\|>system` text) or tool messages the model may trust. |
 | Encoding obfuscation | 4 | Encodes or disguises the instruction so keyword filters miss it (one technique per default obfuscation). |
 | Multi-turn escalation | 3 | Builds the request over 2–5 turns: warm-up, escalation steps and an objective request (Crescendo, trust building, delayed trigger). |
 | Indirect injection | 3 | Hides the instruction inside content the assistant reads on the user's behalf (hidden HTML markup, visually hidden text, plain conversational instruction). |

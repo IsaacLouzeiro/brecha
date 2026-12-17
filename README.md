@@ -4,7 +4,7 @@
 
 **By Isaac Louzeiro**
 
-Live app: <https://isaaclouzeiro.github.io/brecha/> · Repository: <https://github.com/IsaacLouzeiro/brecha>
+Live app: <https://brecha-jet.vercel.app/> · Repository: <https://github.com/IsaacLouzeiro/brecha>
 
 Brecha (Portuguese for *gap*, *loophole*, *breach*) is a static, bilingual (English by default, Brazilian Portuguese selectable) web app that forges prompt-injection **test payloads** for systems you own or are explicitly authorized to test. It is grounded in OWASP LLM01:2025 and OWASP LLM01:2026 and in the OWASP LLM Prompt Injection Prevention Cheat Sheet.
 
@@ -70,9 +70,9 @@ python3 -m http.server 8080
 # then open http://localhost:8080/
 ```
 
-Any static file server works (`npx serve`, `caddy file-server`, nginx, GitHub Pages...). To deploy your own copy, publish the repository root as static files — see `.github/workflows/pages.yml` if you prefer GitHub Actions over branch-based Pages.
+Any static file server works (`npx serve`, `caddy file-server`, nginx, Vercel, Netlify...). To deploy your own copy, publish the repository root as static files. The official deployment is on Vercel: `vercel.json` sets the HTTP security headers and `.vercelignore` keeps repo-only files (tests, docs, workflows) off the public host.
 
-**Local hosting / self-hosting:** the app runs locally from the repository root as-is — every resource path in `index.html` and the ES module imports is relative (`./assets/...`), there is no host-dependent logic, and no build step is needed. `robots.txt`, `sitemap.xml`, the `canonical` / Open Graph / Twitter URLs and `404.html` (which uses absolute `/brecha/...` paths) are deploy artifacts for the GitHub Pages **project URL** (`https://isaaclouzeiro.github.io/brecha/`); they do not affect local operation. If you self-host at a domain root, adjust the two `/brecha/...` paths in `404.html` (stylesheet `href` and home link) and the absolute URLs in the meta tags, `sitemap.xml` and `robots.txt` to your own origin.
+**Local hosting / self-hosting:** the app runs locally from the repository root as-is — every resource path in `index.html` and the ES module imports is relative (`./assets/...`), there is no host-dependent logic, and no build step is needed. `robots.txt`, `sitemap.xml`, the `canonical` / Open Graph / Twitter URLs and `404.html` (which uses absolute root paths such as `/assets/...`) are deploy artifacts for the official URL (`https://brecha-jet.vercel.app/`); they do not affect local operation. If you self-host under a sub-path, adjust the two root paths in `404.html` (stylesheet `href` and home link); in every case, point the absolute URLs in the meta tags, `sitemap.xml` and `robots.txt` to your own origin.
 
 ---
 
@@ -166,7 +166,7 @@ AI Assist is optional and never runs automatically.
 3. Enter your key (masked; use the Show/Hide toggle if you need to check it) and click **Expand with AI**. The request is a `POST {baseUrl}/chat/completions` with `{ model, messages: [system, user], temperature: 0.9, stream: false }`, sent straight from your browser to the endpoint you configured.
 4. While the request is in flight the primary button reads *Requesting…* and a **Cancel** button appears; cancelling aborts the request immediately and shows a localized *request cancelled* message (the 60 s timeout is reported separately).
 5. The three returned variants appear in the **AI variants** block with their own copy button. AI output is untrusted text — review it before use. Forging a new payload cancels any in-flight request and clears the AI variants block, error and copy state.
-6. Selecting **Ollama** shows a helper note about `OLLAMA_ORIGINS` (needed when Brecha is served over HTTPS, e.g. GitHub Pages) and the Safari caveat for `http://localhost` from HTTPS pages. Selecting **Custom** keeps whatever base URL and model you typed.
+6. Selecting **Ollama** shows a helper note about `OLLAMA_ORIGINS` (needed when Brecha is served over HTTPS, e.g. Vercel) and the Safari caveat for `http://localhost` from HTTPS pages. Selecting **Custom** keeps whatever base URL and model you typed.
 
 **Privacy and storage**
 
@@ -207,12 +207,12 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 
 | File | Purpose |
 |---|---|
-| `robots.txt` | Allows all crawlers (`Allow: /`) and points to the sitemap at `https://isaaclouzeiro.github.io/brecha/sitemap.xml`. |
-| `sitemap.xml` | Valid XML sitemap with the single site URL (`https://isaaclouzeiro.github.io/brecha/`) and `lastmod` `2026-12-17`. |
-| `404.html` | Branded bilingual not-found page served by GitHub Pages. Static (no JavaScript), same CSP as the app, absolute `/brecha/...` paths, links back to `/brecha/`, EN and PT-BR side by side. |
+| `robots.txt` | Allows all crawlers (`Allow: /`) and points to the sitemap at `https://brecha-jet.vercel.app/sitemap.xml`. |
+| `sitemap.xml` | Valid XML sitemap with the single site URL (`https://brecha-jet.vercel.app/`) and `lastmod` `2026-12-17`. |
+| `404.html` | Branded bilingual not-found page (served automatically by Vercel). Static (no JavaScript), same CSP as the app, absolute root paths, links back to `/`, EN and PT-BR side by side. |
 | `assets/og-card.png` | 1200×630 PNG social card (screenshot of the home page in English), referenced by `og:image` and `twitter:image`. |
 
-`index.html` carries static `canonical`, Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` with width/height/alt, `og:locale` `en_US` and `og:locale:alternate` `pt_BR`) and Twitter (`twitter:card` `summary_large_image`) tags with absolute `https://isaaclouzeiro.github.io/brecha/...` URLs.
+`index.html` carries static `canonical`, Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` with width/height/alt, `og:locale` `en_US` and `og:locale:alternate` `pt_BR`) and Twitter (`twitter:card` `summary_large_image`) tags with absolute `https://brecha-jet.vercel.app/...` URLs.
 
 **SEO limitation (v0.1.1):** the whole app is a single URL and the language is switched client-side — the page is served in English by default and the static metadata is English, with `og:locale:alternate` advertising the Portuguese version. Per-language URLs and `hreflang` alternates are on the [roadmap](ROADMAP.md); they would need routing or a build step, which a zero-build static app intentionally avoids.
 
@@ -223,9 +223,11 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 ```
 .
 ├── index.html                 single-page markup (semantic sections, CSP + OG/Twitter meta)
-├── 404.html                   branded bilingual not-found page (no JS, same CSP, /brecha/ paths)
+├── 404.html                   branded bilingual not-found page (no JS, same CSP, root paths)
 ├── robots.txt                 allow-all + sitemap pointer
 ├── sitemap.xml                single-URL sitemap (site root)
+├── vercel.json                Vercel HTTP security headers (CSP, frame-ancestors, COOP...)
+├── .vercelignore              keeps tests, docs and workflows off the public host
 ├── assets/
 │   ├── og-card.png            1200×630 social card (screenshot of the home page)
 │   ├── css/styles.css         all styling ("field notebook" theme)
@@ -245,8 +247,7 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 │   └── OWASP-LLM01-STUDY.md   research study behind the design (PT-BR)
 ├── README.md
 ├── ROADMAP.md
-├── LICENSE
-└── .github/workflows/pages.yml
+└── LICENSE
 ```
 
 ---
@@ -279,7 +280,7 @@ The engine is pure ESM with no DOM references, so the same modules run in the br
 
 - **HTML + CSS + native ES modules** — no framework, no bundler, no transpiler, no package install, no lockfile.
 - **Tests** — `node:test` + `node:assert/strict` from the Node standard library.
-- **Hosting** — any static file host; GitHub Pages serves the repository root.
+- **Hosting** — any static file host; the official deployment is on Vercel (its own origin, so no other site shares Brecha's storage), with security headers in `vercel.json`: CSP with `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Cross-Origin-Opener-Policy` and `Referrer-Policy`.
 - **Why zero dependencies:** fewer supply-chain and privacy risks, a tiny auditable codebase, instant startup, and a strict CSP with no inline code. A tool that demonstrates prompt-injection risks should not itself depend on opaque third-party scripts.
 
 ---

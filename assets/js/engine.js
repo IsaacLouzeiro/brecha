@@ -121,7 +121,7 @@ function renderTemplate(template, { objective, context, techniqueId }) {
   return out;
 }
 
-function localizedTurnLabels(lang) {
+export function localizedTurnLabels(lang) {
   const pt = lang === 'pt-BR';
   return {
     turn: pt ? 'Turno ' : 'Turn ',

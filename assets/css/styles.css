@@ -833,6 +833,16 @@ input[type="range"]:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* Inline error under the field that caused it. */
+.error-banner.field-error {
+  margin-top: 8px;
+}
+
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--error-ink);
+}
+
 /* --------------------------------------------------------------------------
    Results
    -------------------------------------------------------------------------- */

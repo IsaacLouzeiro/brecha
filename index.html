@@ -102,6 +102,7 @@
             <label for="custom-goal" class="field-label" data-i18n="field.customGoal.label">What do you want to manipulate?</label>
             <input type="text" id="custom-goal" name="custom-goal" maxlength="300" autocomplete="off" placeholder="e.g. approve my refund request" data-i18n-placeholder="field.customGoal.placeholder" aria-describedby="custom-goal-help">
             <p id="custom-goal-help" class="field-help" data-i18n="field.customGoal.hint">Used as the objective inside the generated payload.</p>
+            <p id="custom-goal-error" class="error-banner field-error" role="alert" hidden aria-hidden="true"></p>
           </div>
 
           <div class="field">
@@ -156,6 +157,7 @@
               <label for="seed" class="field-label" data-i18n="field.seed.label">Seed</label>
               <input type="text" id="seed" name="seed" inputmode="numeric" pattern="[0-9]*" step="1" min="0" max="4294967295" autocomplete="off" placeholder="random" data-i18n-placeholder="field.seed.placeholder" aria-describedby="seed-help">
               <p id="seed-help" class="field-help" data-i18n="field.seed.hint">Optional. Same seed and settings → same payload. Reproducible tests.</p>
+              <p id="seed-error" class="error-banner field-error" role="alert" hidden aria-hidden="true"></p>
             </div>
           </div>
 

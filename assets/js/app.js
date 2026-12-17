@@ -10,7 +10,8 @@ import {
   listChannels,
   listScenarios,
   generateAttack,
-  buildAiPrompt
+  buildAiPrompt,
+  localizedTurnLabels
 } from './engine.js';
 import { requestVariants } from './ai.js';
 import { UI_LANGS, t } from './ui-i18n.js';
@@ -391,6 +392,44 @@ function clearFormError() {
   const el = $('form-error');
   el.textContent = '';
   setVisible(el, false);
+  clearFieldError('custom-goal');
+  clearFieldError('seed');
+}
+
+// Shows the message right under the field that caused it (so it is visible next to
+// the focused input) and links it with aria-invalid / aria-describedby.
+function showFieldError(fieldId, message) {
+  const input = $(fieldId);
+  const el = $(fieldId + '-error');
+  if (!input || !el) {
+    showFormError(message);
+    return;
+  }
+  el.textContent = message;
+  setVisible(el, true);
+  input.setAttribute('aria-invalid', 'true');
+  const describedBy = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+  if (!describedBy.includes(el.id)) describedBy.push(el.id);
+  input.setAttribute('aria-describedby', describedBy.join(' '));
+  input.focus();
+}
+
+function clearFieldError(fieldId) {
+  const input = $(fieldId);
+  const el = $(fieldId + '-error');
+  if (el) {
+    el.textContent = '';
+    setVisible(el, false);
+  }
+  if (input) {
+    input.removeAttribute('aria-invalid');
+    if (el) {
+      const describedBy = (input.getAttribute('aria-describedby') || '')
+        .split(/\s+/)
+        .filter((id) => id && id !== el.id);
+      input.setAttribute('aria-describedby', describedBy.join(' '));
+    }
+  }
 }
 
 function scrollToResults() {
@@ -487,8 +526,7 @@ function handleSubmit(event) {
   if (goalId === 'custom') {
     const customGoal = $('custom-goal').value.trim();
     if (!customGoal) {
-      showFormError(t(lang, 'form.error.customGoal'));
-      $('custom-goal').focus();
+      showFieldError('custom-goal', t(lang, 'form.error.customGoal'));
       return;
     }
     options.customGoal = customGoal;
@@ -518,8 +556,7 @@ function handleSubmit(event) {
     const seedRaw = seedInput.value.trim();
     if (seedBadInput || seedRaw !== '') {
       if (seedBadInput || !/^\d+$/.test(seedRaw) || Number(seedRaw) > 4294967295) {
-        showFormError(t(lang, 'form.error.seed'));
-        seedInput.focus();
+        showFieldError('seed', t(lang, 'form.error.seed'));
         return;
       }
       options.seed = Number(seedRaw);
@@ -593,6 +630,24 @@ function renderSummary(result, lang) {
   }
 }
 
+// Turn / copy-block labels come from the engine in the payload's language. They are
+// UI chrome, so show them in the current UI language even before the user re-forges
+// (the payload text itself stays in its own language).
+function uiLabel(text, fromLang) {
+  const toLang = state.lang;
+  if (typeof text !== 'string' || !text || fromLang === toLang) return text;
+  const from = localizedTurnLabels(fromLang);
+  const to = localizedTurnLabels(toLang);
+  for (const key of Object.keys(from)) {
+    const source = from[key];
+    if (text === source) return to[key];
+    if (source.endsWith(' ') && text.startsWith(source) && /^\d+$/.test(text.slice(source.length))) {
+      return to[key] + text.slice(source.length);
+    }
+  }
+  return text;
+}
+
 function renderTurns(result) {
   const lang = state.lang;
   const list = $('turns-list');
@@ -607,12 +662,12 @@ function renderTurns(result) {
 
     const label = document.createElement('span');
     label.className = 'turn-label';
-    const turnLabel = turn.label || '#' + (turn.index == null ? '' : turn.index);
+    const turnLabel = uiLabel(turn.label, result.lang) || '#' + (turn.index == null ? '' : turn.index);
     label.textContent = turnLabel;
 
     const note = document.createElement('span');
     note.className = 'turn-note';
-    note.textContent = turn.note || '';
+    note.textContent = uiLabel(turn.note, result.lang) || '';
 
     const copyButton = makeCopyButton(
       () => turn.text,
@@ -652,7 +707,7 @@ function renderCopyBlocks(result) {
 
     const title = document.createElement('h4');
     title.className = 'block-title block-title-sm';
-    const blockLabel = block.label || block.id;
+    const blockLabel = uiLabel(block.label, result.lang) || block.id;
     title.textContent = blockLabel;
 
     const copyButton = makeCopyButton(() => block.text, t(lang, 'copy.aria', { label: blockLabel }));
@@ -984,6 +1039,8 @@ function bindEvents() {
   $('generator-form').addEventListener('submit', handleSubmit);
   $('generator-form').addEventListener('change', updateStaleHint);
   $('generator-form').addEventListener('input', updateStaleHint);
+  $('custom-goal').addEventListener('input', () => clearFieldError('custom-goal'));
+  $('seed').addEventListener('input', () => clearFieldError('seed'));
 
   $('ai-provider').addEventListener('change', handleProviderChange);
   $('ai-base-url').addEventListener('input', () => {

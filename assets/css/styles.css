@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Brecha — v0.1.1
+   Brecha — v0.3.0
    "Field notebook" identity: paper surfaces, ink type, vermilion accents,
    hairline rules, offset print shadows and faint ruled-notebook lines.
    No gradients, no glow, no glassmorphism. No external resources: system
@@ -1371,6 +1371,277 @@ textarea[aria-invalid="true"] {
 
 .carrier-defenses {
   margin-top: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   Canary builder field (v0.3.0)
+   -------------------------------------------------------------------------- */
+
+.canary-field {
+  padding: 12px 14px 14px;
+  border: 1px dashed var(--hairline);
+  border-radius: var(--radius-md);
+  background: rgba(244, 239, 227, 0.55);
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.checkbox-row input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.checkbox-row input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.checkbox-row span {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.canary-field > .field {
+  margin: 12px 0 0;
+}
+
+.canary-plan-hint {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  border-radius: 3px;
+  background: var(--chip-bg);
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------------------------------------------------
+   Canary box + canary / ATLAS chips (v0.3.0)
+   -------------------------------------------------------------------------- */
+
+.canary-box {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow: var(--shadow-print-sm);
+  min-width: 0;
+}
+
+.canary-box .block-title {
+  margin: 0 0 6px;
+  color: var(--accent-strong);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+}
+
+#canary-note {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.canary-plant {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--hairline);
+}
+
+.canary-plant .field-label {
+  margin: 0;
+}
+
+.canary-plant-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.canary-plant-line {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--carbon-edge);
+  border-radius: var(--radius-sm);
+  background: var(--carbon);
+  color: var(--carbon-text);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.chip-canary {
+  border-color: var(--accent-edge);
+  background: var(--accent);
+}
+
+.chip-canary .chip-key {
+  color: var(--accent-ink);
+  opacity: 0.92;
+}
+
+.chip-canary .chip-value {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.chip-atlas {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+
+.chip-atlas .chip-key {
+  color: var(--ink-soft);
+}
+
+.chip-atlas .chip-value {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   Export buttons in the result header (v0.3.0)
+   -------------------------------------------------------------------------- */
+
+.results-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   Verifier panel (#verify-panel, v0.3.0)
+   -------------------------------------------------------------------------- */
+
+.verify-panel {
+  margin-top: 2px;
+  scroll-margin-top: 16px;
+}
+
+.verify-criterion {
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.verify-warning {
+  margin: 0 0 14px;
+  padding: 9px 11px;
+  border: 1px solid var(--warn-border);
+  border-left: 3px solid var(--warn-ink);
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.verify-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.verify-form textarea {
+  width: 100%;
+  min-width: 0;
+}
+
+#verify-btn {
+  flex: 0 0 auto;
+  min-width: 170px;
+}
+
+.verify-result {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  min-width: 0;
+}
+
+.verify-result strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.verify-result.verify-result-found {
+  border-color: var(--ok-border);
+  background: var(--ok-bg);
+}
+
+.verify-result.verify-result-found strong {
+  color: var(--ok-ink);
+}
+
+.verify-result.verify-result-notfound {
+  border-color: var(--error-border);
+  background: var(--error-bg);
+}
+
+.verify-result.verify-result-notfound strong {
+  color: var(--error-ink);
+}
+
+.verify-excerpt-label {
+  display: block;
+  margin: 10px 0 4px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+#verify-excerpt {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--accent);
+  border-radius: 3px;
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* --------------------------------------------------------------------------

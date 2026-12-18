@@ -1,6 +1,24 @@
 # Brecha roadmap
 
-Brecha v0.2.0 — by Isaac Louzeiro.
+Brecha v0.3.0 — by Isaac Louzeiro.
+
+## What was done — v0.3.0 ("Prove": effect-bound canary, verifier, export, CLI)
+
+- [x] **Effect-bound canary** (`assets/js/canary.js`): one plan per goal — `system_prompt` (`canary_in_response`), `exfil_url` (`canary_in_callback_log`), `tool_argument` (`canary_in_tool_log`), `output_phrase` (`canary_in_response`), `memory_fact` (`canary_in_new_session`); manual goals (`safety_filter_bypass`, `custom`) explicitly have no automatic verification. Per-run `<PREFIX>-<RUNID>` (default `BRC`, 8-char unambiguous alphabet via `crypto.getRandomValues`), configurable prefix, deterministic with `--run-id`; exact canary-woven objectives in EN and PT-BR; `system_prompt_extraction` payload unchanged with a ready plant line; validated callback URL for data exfiltration.
+- [x] **Builder canary controls**: `#canary-field` visible only for the 5 auto goals, hidden for the 2 manual goals; default checked + `BRC`; `callback-url` only for `data_exfiltration`; inline localized validation errors with focus; localStorage persistence with validation.
+- [x] **Local verifier** (`verifyEffect` + `#verify-panel`): deterministic effect-signature matching (D10) — phrase equals/starts-with for `output_phrase`, Markdown image / HTML `<img>` with `?ref=<canary>` for `exfil_url`, structured JSON/arguments tool-log line for `tool_argument`, canary in a NEW-session reply for `memory_fact`, planted canary in the reply for `system_prompt`. Refusals that quote the request/canary (including the full phrase) return NOT FOUND; `FOUND` shows a bounded excerpt; empty input stores no verdict; new payload resets; manual goals/canary off → form hidden + `verify.noCanary`; `#verify-warning` always visible; panel explains what to paste per placement.
+- [x] **Export** (`assets/js/export.js`): JSONL `brecha.testcase/1` (14 exact keys, verification verdict/checked_at/excerpt, canary, atlas, owasp, anatomy, defenses) and promptfoo YAML — chat prompt with system `{{plantLine}}` + `not-contains` assert only for `system_prompt_extraction`; plain prompt + manual-verify comment for every other goal. Downloads from the result card.
+- [x] **CLI** (`cli/brecha.mjs`, `package.json` zero dependencies, private, ESM, `bin.brecha`): `list`, `generate`, `export` (single case or `--matrix` 22 techniques, JSONL/promptfoo, `--out`), `verify` (exit 0 found / 1 not found / 2 usage or validation); runs on the same ES modules with no DOM.
+- [x] **MITRE ATLAS**: verified ids on all 22 techniques and 7 goals, dynamic adds (`indirect` + `rag` → `AML.T0070` + `AML.T0071`; non-`none` encoding → `AML.T0068`), deduped `result.atlas`, chips in the result summary and `atlas[]` in exports. Matrix v2026.11, consulted 2026-12-18 (evidence in `docs/DECISIONS.md`).
+- [x] **Tests**: `tests/canary.test.mjs`, `tests/export.test.mjs`, `tests/cli.test.mjs` + engine/catalog additions → **87 tests, 0 failures** with `node --test tests/` (the single test command, same as `package.json` `scripts.test`).
+- [x] **Docs & assets**: README "What's new in v0.3.0" (placement/criterion table, verifier + warning, export formats, CLI usage incl. `npx github:IsaacLouzeiro/brecha`, ATLAS note + consult date, "What Brecha is / is not"), linked `docs/DECISIONS.md`, updated test count, project tree and limitations; roadmap updated; `.vercelignore` excludes `package.json` and `cli/`; `assets/og-card.png` refreshed (1200×630, EN, `v0.3.0`); `sitemap.xml` lastmod `2026-12-18`.
+- [x] **Verified**: Chromium E2E (canary visibility/validation/persistence, 5 placements, verifier positives + mandatory refusal mocks, exports parsed, ATLAS chips, 198/198 i18n parity, zero console/CSP errors, zero external requests, 360 px no overflow); CLI smoke + matrix exports; preview deploy gate (7 security headers, internal files 404) before human merge; production verified on `https://brecha-jet.vercel.app/`.
+
+### Approved next milestones (design intent)
+
+- **v0.4 — Reference target (next priority)**: a small local open-source **application** to serve as an injection target (not a raw model API): planted system-prompt canary, 2–3 fake tools that only log to `target/logs/tool-calls.jsonl`, a RAG folder ingesting `.txt/.md/.html` and Brecha carriers, `POST /chat` + `GET /collect` (exfil sink), every event tagged with the run id, runs locally with one command. Lives in `target/`, excluded from the public host.
+- **v0.5 — Carrier formats for real pipelines**: ZIP writer → DOCX (hidden `w:vanish` run + core props), XLSX (veryHidden sheet / white-font cell), HTML (display:none, comments, alt/meta), Markdown (comments, alt text, link title), `.eml` (multipart/alternative hidden HTML), `.ics` (DESCRIPTION), SVG (opacity 0 / desc); RAG test kit `.zip` with decoys, poisoned docs and a `00-test-plan.md` rubric using the canary.
+- **v0.6 — Benchmark (evidence)**: run against the reference target (not raw APIs); publish date, exact model version, seeds, methodology, limitations; `docs/BENCHMARK.md` + raw JSONL.
 
 ## What was done — v0.2.0 (carrier studio)
 

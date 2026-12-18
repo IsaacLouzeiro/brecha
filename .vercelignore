@@ -6,3 +6,5 @@ README.md
 ROADMAP.md
 LICENSE
 .gitignore
+package.json
+cli/

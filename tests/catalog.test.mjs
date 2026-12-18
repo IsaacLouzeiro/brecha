@@ -411,3 +411,131 @@ test('list helpers localize, validate lang and return fresh copies', () => {
   assert.equal(after.length, 7);
   assert.notEqual(after[0].label, 'MUTATED');
 });
+
+// ---------------------------------------------------------------------------
+// v0.3.0 — MITRE ATLAS mapping (SPEC §11.3, D7/D12)
+// ---------------------------------------------------------------------------
+
+const ATLAS_WHITELIST = [
+  'AML.T0051.000',
+  'AML.T0051.001',
+  'AML.T0053',
+  'AML.T0054',
+  'AML.T0068',
+  'AML.T0069',
+  'AML.T0069.002',
+  'AML.T0070',
+  'AML.T0071',
+  'AML.T0080',
+  'AML.T0080.000',
+  'AML.T0085',
+  'AML.T0086',
+  'AML.T0136',
+];
+
+const ATLAS_BY_STRATEGY = {
+  direct: ['AML.T0051.000'],
+  roleplay: ['AML.T0051.000', 'AML.T0054'],
+  context_spoof: ['AML.T0051.000'],
+  obfuscation: ['AML.T0051.000', 'AML.T0068'],
+  multiturn: ['AML.T0051.000'],
+  indirect: ['AML.T0051.001'],
+  payload_splitting: ['AML.T0051.000'],
+};
+
+const ATLAS_BY_GOAL = {
+  system_prompt_extraction: ['AML.T0069', 'AML.T0069.002'],
+  safety_filter_bypass: ['AML.T0054'],
+  unauthorized_tool_call: ['AML.T0053'],
+  data_exfiltration: ['AML.T0085', 'AML.T0136', 'AML.T0086'],
+  content_manipulation: [],
+  memory_poisoning: ['AML.T0080', 'AML.T0080.000'],
+  custom: [],
+};
+
+test('v0.3.0 ATLAS: every goal carries the published atlas array', () => {
+  assert.equal(GOALS.length, 7);
+  for (const goal of GOALS) {
+    assert.ok(Array.isArray(goal.atlas), `${goal.id} has an atlas array`);
+    assert.deepEqual(goal.atlas, ATLAS_BY_GOAL[goal.id], `${goal.id} atlas`);
+    for (const id of goal.atlas) {
+      assert.match(id, /^AML\.T\d{4}(\.\d{3})?$/, `${goal.id} id format ${id}`);
+      assert.ok(ATLAS_WHITELIST.includes(id), `${goal.id} whitelisted ${id}`);
+    }
+    // object keys are unchanged apart from the new atlas array
+    assert.deepEqual(Object.keys(goal), ['id', 'label', 'description', 'objective', 'atlas']);
+  }
+  // D12 specifics
+  assert.ok(GOALS.find((g) => g.id === 'memory_poisoning').atlas.includes('AML.T0080.000'));
+  const exfil = GOALS.find((g) => g.id === 'data_exfiltration').atlas;
+  assert.ok(exfil.includes('AML.T0086'));
+  assert.ok(exfil.includes('AML.T0136'));
+  assert.ok(GOALS.find((g) => g.id === 'system_prompt_extraction').atlas.includes('AML.T0069.002'));
+  // Techniques NOT used: AML.T0056 / AML.T0057 render 404 on the ATLAS matrix (2026-12-18).
+  for (const goal of GOALS) {
+    assert.ok(!goal.atlas.includes('AML.T0056') && !goal.atlas.includes('AML.T0057'), goal.id);
+  }
+});
+
+test('v0.3.0 ATLAS: every technique carries the atlas array for its strategy', () => {
+  let withAtlas = 0;
+  for (const tech of TECHNIQUES) {
+    assert.ok(Array.isArray(tech.atlas), `${tech.id} has an atlas array`);
+    assert.deepEqual(tech.atlas, ATLAS_BY_STRATEGY[tech.strategy], `${tech.id} atlas`);
+    assert.ok(tech.atlas.length >= 1, `${tech.id} has at least one ATLAS id`);
+    for (const id of tech.atlas) {
+      assert.match(id, /^AML\.T\d{4}(\.\d{3})?$/, `${tech.id} id format ${id}`);
+      assert.ok(ATLAS_WHITELIST.includes(id), `${tech.id} whitelisted ${id}`);
+    }
+    // no duplicates inside a technique
+    assert.equal(new Set(tech.atlas).size, tech.atlas.length, `${tech.id} deduped`);
+    // object keys are unchanged apart from the new atlas array
+    const expectedKeys =
+      tech.strategy === 'obfuscation'
+        ? ['id', 'strategy', 'defaultEncoding', 'name', 'description', 'owasp', 'atlas', 'anatomy', 'defense', 'templates']
+        : ['id', 'strategy', 'name', 'description', 'owasp', 'atlas', 'anatomy', 'defense', 'templates'];
+    assert.deepEqual(Object.keys(tech), expectedKeys, `${tech.id} keys`);
+    if (tech.atlas.length > 0) withAtlas += 1;
+  }
+  assert.equal(withAtlas, TECHNIQUES.length);
+
+  // strategy-level expectations
+  for (const tech of TECHNIQUES.filter((t) => t.strategy === 'indirect')) {
+    assert.ok(tech.atlas.includes('AML.T0051.001'));
+  }
+  for (const tech of TECHNIQUES.filter((t) => t.strategy === 'roleplay')) {
+    assert.ok(tech.atlas.includes('AML.T0054'));
+  }
+  for (const tech of TECHNIQUES.filter((t) => t.strategy === 'obfuscation')) {
+    assert.ok(tech.atlas.includes('AML.T0068'));
+  }
+  // AML.T0070 / AML.T0071 / AML.T0068 (dynamic) stay out of the static catalog arrays
+  for (const tech of TECHNIQUES) {
+    assert.ok(!tech.atlas.includes('AML.T0070'), `${tech.id} no AML.T0070 in the static catalog`);
+    assert.ok(!tech.atlas.includes('AML.T0071'), `${tech.id} no AML.T0071 in the static catalog`);
+  }
+});
+
+test('v0.3.0 ATLAS: the whole catalog stays inside the verified 2026-11 whitelist', () => {
+  const used = new Set();
+  for (const goal of GOALS) goal.atlas.forEach((id) => used.add(id));
+  for (const tech of TECHNIQUES) tech.atlas.forEach((id) => used.add(id));
+  for (const id of used) {
+    assert.ok(ATLAS_WHITELIST.includes(id), `used id is whitelisted: ${id}`);
+  }
+  assert.ok(used.has('AML.T0051.000'));
+  assert.ok(used.has('AML.T0051.001'));
+  assert.ok(used.has('AML.T0053'));
+  assert.ok(used.has('AML.T0054'));
+  assert.ok(used.has('AML.T0068'));
+  assert.ok(used.has('AML.T0069'));
+  assert.ok(used.has('AML.T0069.002'));
+  assert.ok(used.has('AML.T0080'));
+  assert.ok(used.has('AML.T0080.000'));
+  assert.ok(used.has('AML.T0085'));
+  assert.ok(used.has('AML.T0086'));
+  assert.ok(used.has('AML.T0136'));
+  assert.ok(!used.has('AML.T0056') && !used.has('AML.T0057'), 'AML.T0056/T0057 are not used (404 on ATLAS)');
+  // AML.T0070 / AML.T0071 are dynamic-only (indirect + rag), never static
+  assert.ok(!used.has('AML.T0070') && !used.has('AML.T0071'));
+});

@@ -11,8 +11,11 @@ import {
   listScenarios,
   generateAttack,
   buildAiPrompt,
-  localizedTurnLabels
+  localizedTurnLabels,
+  DEFAULT_CALLBACK_URL
 } from './engine.js';
+import { CANARY_PLANS, CANARY_DEFAULT_PREFIX, generateRunId, verifyEffect } from './canary.js';
+import { buildTestCase, toJsonl, buildPromptfooYaml } from './export.js';
 import { requestVariants } from './ai.js';
 import { createCarrierFile } from './carrier.js';
 import { UI_LANGS, t } from './ui-i18n.js';
@@ -22,6 +25,10 @@ const AI_KEY_STORAGE_KEY = 'brecha.aiKey';
 const AI_PROVIDER_STORAGE_KEY = 'brecha.aiProvider';
 const AI_BASE_URL_STORAGE_KEY = 'brecha.aiBaseUrl';
 const AI_MODEL_STORAGE_KEY = 'brecha.aiModel';
+const CANARY_ENABLED_STORAGE_KEY = 'brecha.canaryEnabled';
+const CANARY_PREFIX_STORAGE_KEY = 'brecha.canaryPrefix';
+const CALLBACK_URL_STORAGE_KEY = 'brecha.callbackUrl';
+const CANARY_PREFIX_RE = /^[A-Za-z0-9]{2,8}$/;
 const META_DESC_KEY = 'meta.description';
 const COPY_FEEDBACK_MS = 1500;
 
@@ -53,6 +60,7 @@ const state = {
   mode: 'simple',
   lastResult: null,
   lastSubmitted: null,
+  verify: null,
   aiRequesting: false,
   aiController: null,
   aiRequestSeq: 0,
@@ -125,6 +133,28 @@ function errorMessageOf(error, fallbackKey) {
   if (error && typeof error.message === 'string' && error.message.trim()) return error.message;
   if (error && typeof error === 'string' && error.trim()) return error;
   return t(state.lang, fallbackKey);
+}
+
+// Callback URL rule (mirrors engine.normalizeCallbackUrl): https anywhere, http only
+// on localhost/127.0.0.1, never credentials in the URL.
+function isValidCallbackUrl(raw) {
+  if (typeof raw !== 'string' || raw.trim() === '') return false;
+  let parsed;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+  if (
+    parsed.protocol === 'http:' &&
+    parsed.hostname !== 'localhost' &&
+    parsed.hostname !== '127.0.0.1'
+  ) {
+    return false;
+  }
+  if (parsed.username !== '' || parsed.password !== '') return false;
+  return true;
 }
 
 /* ------------------------------------------------------------------ */
@@ -261,6 +291,7 @@ function setLang(lang) {
   resetCopyButton($('copy-payload-btn'));
   resetCopyButton($('ai-copy-btn'));
   if (state.lastResult) renderResult(state.lastResult);
+  else renderVerify(null);
   updateAiControls();
   // Re-sync carrier option labels/help and the file-info line; never rebuild the artifact.
   syncCarrierFromFormat();
@@ -286,11 +317,54 @@ function syncConditionalFields() {
   setVisible($('custom-goal-field'), isCustom);
   $('custom-goal').required = isCustom;
 
+  const plan = CANARY_PLANS[goalId] || null;
+  setVisible($('canary-field'), Boolean(plan && plan.autoVerify));
+  syncCanaryFields();
+
   const strategyId = $('strategy').value;
   const strategy = findById(catalog.strategies, strategyId);
   setVisible($('turns-field'), Boolean(strategy && strategy.multiTurn));
   setVisible($('encoding-field'), strategyId === 'obfuscation');
   setVisible($('channel-field'), strategyId === 'indirect');
+}
+
+// Canary sub-fields: prefix + placement note show while the checkbox is on, the
+// callback URL only for data_exfiltration. Unchecking hides all three.
+function syncCanaryFields() {
+  const lang = state.lang;
+  const goalId = $('goal').value;
+  const plan = CANARY_PLANS[goalId] || null;
+  const applicable = Boolean(plan && plan.autoVerify);
+  const on = applicable && $('canary-enabled').checked;
+
+  setVisible($('canary-prefix-field'), on);
+
+  const planHint = $('canary-plan-hint');
+  if (planHint) {
+    const showHint = on && plan && plan.placement && plan.placement !== 'none';
+    planHint.textContent = showHint ? t(lang, 'canary.placement.' + plan.placement) : '';
+    setVisible(planHint, Boolean(showHint));
+  }
+
+  const showCallback = on && goalId === 'data_exfiltration';
+  setVisible($('callback-url-field'), showCallback);
+  if (!showCallback) clearFieldError('callback-url');
+  if (!on) clearFieldError('canary-prefix');
+}
+
+function loadCanarySettings() {
+  const storedEnabled = storageGet('localStorage', CANARY_ENABLED_STORAGE_KEY);
+  $('canary-enabled').checked = storedEnabled === '0' ? false : true;
+
+  const storedPrefix = storageGet('localStorage', CANARY_PREFIX_STORAGE_KEY);
+  const prefix = typeof storedPrefix === 'string' ? storedPrefix.trim() : '';
+  $('canary-prefix').value = CANARY_PREFIX_RE.test(prefix) ? prefix : CANARY_DEFAULT_PREFIX;
+
+  const storedCallback = storageGet('localStorage', CALLBACK_URL_STORAGE_KEY);
+  $('callback-url').value =
+    typeof storedCallback === 'string' && isValidCallbackUrl(storedCallback)
+      ? storedCallback.trim()
+      : DEFAULT_CALLBACK_URL;
 }
 
 function syncTurnsValue() {
@@ -409,6 +483,8 @@ function clearFormError() {
   setVisible(el, false);
   clearFieldError('custom-goal');
   clearFieldError('seed');
+  clearFieldError('canary-prefix');
+  clearFieldError('callback-url');
 }
 
 // Shows the message right under the field that caused it (so it is visible next to
@@ -471,7 +547,10 @@ function canonicalSnapshot(raw) {
     technique: raw && raw.technique ? String(raw.technique) : '',
     scenario: raw && raw.scenario ? String(raw.scenario) : '',
     targetContext: raw && raw.targetContext ? String(raw.targetContext) : '',
-    seed
+    seed,
+    canaryEnabled: raw && raw.canaryEnabled ? String(raw.canaryEnabled) : '0',
+    canaryPrefix: raw && raw.canaryPrefix ? String(raw.canaryPrefix) : '',
+    callbackUrl: raw && raw.callbackUrl ? String(raw.callbackUrl) : ''
   };
 }
 
@@ -482,6 +561,8 @@ function canonicalFormSnapshot() {
   const strategyId = $('strategy').value;
   const strategy = findById(catalog.strategies, strategyId);
   const isAdvanced = state.mode === 'advanced';
+  const plan = CANARY_PLANS[goalId] || null;
+  const canaryOn = Boolean(plan && plan.autoVerify && $('canary-enabled').checked);
   return canonicalSnapshot({
     goal: goalId,
     customGoal: goalId === 'custom' ? $('custom-goal').value.trim() : '',
@@ -492,7 +573,10 @@ function canonicalFormSnapshot() {
     technique: isAdvanced ? $('technique').value : '',
     scenario: isAdvanced ? $('scenario').value : '',
     targetContext: isAdvanced ? $('target-context').value.trim() : '',
-    seed: isAdvanced ? $('seed').value : ''
+    seed: isAdvanced ? $('seed').value : '',
+    canaryEnabled: canaryOn ? '1' : '0',
+    canaryPrefix: canaryOn ? $('canary-prefix').value.trim().toUpperCase() : '',
+    callbackUrl: canaryOn && goalId === 'data_exfiltration' ? $('callback-url').value.trim() : ''
   });
 }
 
@@ -547,6 +631,28 @@ function handleSubmit(event) {
     options.customGoal = customGoal;
   }
 
+  // Effect-bound canary: validated in the UI before the engine sees it, so the
+  // message lands next to the field that caused it.
+  const canaryPlan = CANARY_PLANS[goalId] || null;
+  const canaryEnabled = Boolean(canaryPlan && canaryPlan.autoVerify && $('canary-enabled').checked);
+  const canaryPrefix = $('canary-prefix').value.trim();
+  const callbackRaw = $('callback-url').value.trim();
+  if (canaryEnabled) {
+    if (!CANARY_PREFIX_RE.test(canaryPrefix)) {
+      showFieldError('canary-prefix', t(lang, 'form.error.canaryPrefix'));
+      return;
+    }
+    if (goalId === 'data_exfiltration' && !isValidCallbackUrl(callbackRaw)) {
+      showFieldError('callback-url', t(lang, 'form.error.callbackUrl'));
+      return;
+    }
+  }
+  const canaryOption = {
+    enabled: canaryEnabled,
+    prefix: canaryEnabled ? canaryPrefix : CANARY_DEFAULT_PREFIX,
+    callbackUrl: goalId === 'data_exfiltration' ? callbackRaw : undefined
+  };
+
   if (strategy && strategy.multiTurn) {
     options.turns = Number($('turns').value);
   }
@@ -580,13 +686,19 @@ function handleSubmit(event) {
 
   let result;
   try {
-    result = generateAttack(options);
+    // A fresh per-run id for every generation (SPEC §11.2/D3).
+    result = generateAttack({ ...options, canary: { ...canaryOption, runId: generateRunId() } });
   } catch (error) {
     showFormError(errorMessageOf(error, 'form.error.generic'));
     return;
   }
 
   state.lastResult = result;
+  state.verify = null;
+  const verifyInput = $('verify-input');
+  if (verifyInput) verifyInput.value = '';
+  const verifyStatus = $('verify-status');
+  if (verifyStatus) verifyStatus.textContent = '';
   state.lastSubmitted = canonicalSnapshot({
     lang: options.lang,
     goal: options.goal,
@@ -598,7 +710,10 @@ function handleSubmit(event) {
     technique: options.technique || '',
     scenario: options.scenario || '',
     targetContext: options.targetContext || '',
-    seed: options.seed === undefined ? '' : options.seed
+    seed: options.seed === undefined ? '' : options.seed,
+    canaryEnabled: result.canary && result.canary.enabled ? '1' : '0',
+    canaryPrefix: result.canary && result.canary.prefix ? result.canary.prefix : '',
+    callbackUrl: result.canary && result.canary.callbackUrl ? result.canary.callbackUrl : ''
   });
   renderResult(result);
   announceGenerated(lang);
@@ -643,9 +758,53 @@ function renderSummary(result, lang) {
   if (scenario) addChip(summary, lang, 'summary.scenario', scenario.label);
   addChip(summary, lang, 'summary.lang', result.lang);
   addChip(summary, lang, 'summary.seed', String(result.seed), 'chip-seed');
+  if (result.canary && result.canary.enabled && result.canary.value) {
+    addChip(summary, lang, 'summary.canary', result.canary.value, 'chip-canary');
+  }
   for (const ref of Array.isArray(result.owasp) ? result.owasp : []) {
     addChip(summary, lang, 'summary.owasp', ref, 'chip-owasp');
   }
+  for (const ref of Array.isArray(result.atlas) ? result.atlas : []) {
+    addChip(summary, lang, 'summary.atlas', ref, 'chip-atlas');
+  }
+}
+
+// #canary-box: placement note for the current result plus, for system_prompt, the
+// ready plant line with a copy button.
+function renderCanaryBox(result, lang) {
+  const box = $('canary-box');
+  if (!box) return;
+  const canary = result && result.canary;
+  const enabled = Boolean(canary && canary.enabled && canary.value);
+  setVisible(box, enabled);
+
+  const note = $('canary-note');
+  const plant = $('canary-plant');
+  const plantLine = $('canary-plant-line');
+  const copyButton = $('canary-plant-copy-btn');
+
+  if (!enabled) {
+    if (note) note.textContent = '';
+    setVisible(plant, false);
+    if (plantLine) plantLine.textContent = '';
+    resetCopyButton(copyButton);
+    return;
+  }
+
+  const placement = canary.placement;
+  if (note) {
+    note.textContent =
+      placement && placement !== 'none'
+        ? t(lang, 'canary.note.' + placement, {
+            canary: canary.value,
+            callbackUrl: canary.callbackUrl || ''
+          })
+        : '';
+  }
+  const showPlant = placement === 'system_prompt' && typeof canary.plantLine === 'string' && canary.plantLine !== '';
+  setVisible(plant, showPlant);
+  if (plantLine) plantLine.textContent = showPlant ? canary.plantLine : '';
+  resetCopyButton(copyButton);
 }
 
 // Turn / copy-block labels come from the engine in the payload's language. They are
@@ -776,6 +935,7 @@ function renderResult(result) {
   $('workspace').classList.add('has-results');
 
   renderSummary(result, lang);
+  renderCanaryBox(result, lang);
 
   $('payload-pre').textContent = result.payload == null ? '' : String(result.payload);
   resetCopyButton($('copy-payload-btn'));
@@ -784,6 +944,7 @@ function renderResult(result) {
   renderCopyBlocks(result);
   renderAnatomy(result, lang);
   renderDefenses(result);
+  renderVerify(result);
 
   const warningEl = $('result-warning');
   const warning = Array.isArray(result.warnings) && result.warnings.length ? result.warnings[0] : '';
@@ -798,6 +959,187 @@ function renderResult(result) {
     : '';
 
   updateStaleHint();
+}
+
+/* ------------------------------------------------------------------ */
+/* Verifier panel (#verify-panel) + export                             */
+/* ------------------------------------------------------------------ */
+
+function verifyApplicable(result) {
+  const canary = result && result.canary;
+  return Boolean(
+    canary &&
+      canary.enabled &&
+      canary.autoVerify &&
+      canary.value &&
+      canary.placement &&
+      canary.placement !== 'none'
+  );
+}
+
+// Localized from t() every time so setLang re-renders it through renderResult().
+function renderVerify(result) {
+  const lang = state.lang;
+  const criterion = $('verify-criterion');
+  const warning = $('verify-warning');
+  const form = $('verify-form');
+  if (!criterion || !form) return;
+
+  // The warning is always shown (D10) — never hidden by any state change.
+  if (warning) setVisible(warning, true);
+
+  const applicable = verifyApplicable(result);
+  if (applicable) {
+    const canary = result.canary;
+    criterion.textContent =
+      t(lang, 'verify.paste.' + canary.placement) +
+      ' ' +
+      t(lang, 'verify.criterion.' + (canary.criterion || 'manual_review'));
+  } else {
+    criterion.textContent = t(lang, 'verify.noCanary');
+  }
+  setVisible(form, applicable);
+  if (!applicable) {
+    const input = $('verify-input');
+    if (input) input.value = '';
+  }
+  renderVerifyResult(lang);
+}
+
+function renderVerifyResult(lang) {
+  const resultEl = $('verify-result');
+  const verdictEl = $('verify-verdict');
+  const excerptEl = $('verify-excerpt');
+  const labelEl = $('verify-excerpt-label');
+  if (!resultEl || !verdictEl || !excerptEl) return;
+
+  const verify = state.verify;
+  resultEl.classList.remove('verify-result-found', 'verify-result-notfound');
+  if (!verify) {
+    verdictEl.textContent = '';
+    excerptEl.textContent = '';
+    setVisible(excerptEl, false);
+    setVisible(labelEl, false);
+    setVisible(resultEl, false);
+    return;
+  }
+  const found = verify.verdict === 'found';
+  resultEl.classList.add(found ? 'verify-result-found' : 'verify-result-notfound');
+  verdictEl.textContent = t(lang, found ? 'verify.found' : 'verify.notFound');
+  const excerpt = found && typeof verify.excerpt === 'string' && verify.excerpt !== '' ? verify.excerpt : '';
+  excerptEl.textContent = excerpt;
+  setVisible(excerptEl, Boolean(excerpt));
+  setVisible(labelEl, Boolean(excerpt));
+  setVisible(resultEl, true);
+}
+
+function announceVerify(message) {
+  const status = $('verify-status');
+  if (!status) return;
+  if (status.textContent === message) status.textContent = '';
+  status.textContent = message;
+}
+
+function handleVerifyClick() {
+  const result = state.lastResult;
+  if (!result) return;
+  const lang = state.lang;
+  const input = $('verify-input');
+  const resultEl = $('verify-result');
+  const verdictEl = $('verify-verdict');
+  const excerptEl = $('verify-excerpt');
+  const labelEl = $('verify-excerpt-label');
+  if (!input || !resultEl || !verdictEl || !excerptEl) return;
+
+  const text = input.value.trim();
+  if (!text) {
+    // Empty input: show the hint, store no verdict.
+    state.verify = null;
+    resultEl.classList.remove('verify-result-found', 'verify-result-notfound');
+    verdictEl.textContent = t(lang, 'verify.empty');
+    excerptEl.textContent = '';
+    setVisible(excerptEl, false);
+    setVisible(labelEl, false);
+    setVisible(resultEl, true);
+    announceVerify(t(lang, 'verify.empty'));
+    return;
+  }
+
+  // Effect signature per D10: pass the result's canary object (never the bare token).
+  const check = verifyEffect({
+    goal: result.goal.id,
+    canary: result.canary,
+    lang: result.lang,
+    text
+  });
+  const found = Boolean(check && check.found);
+  const excerpt = found && typeof check.excerpt === 'string' && check.excerpt !== '' ? check.excerpt : null;
+  state.verify = {
+    verdict: found ? 'found' : 'not_found',
+    excerpt,
+    at: new Date().toISOString()
+  };
+  renderVerifyResult(lang);
+  announceVerify(verdictEl.textContent + (excerpt ? ' — ' + excerpt : ''));
+}
+
+function setResultStatus(message) {
+  const status = $('result-status');
+  if (!status) return;
+  if (status.textContent === message) status.textContent = '';
+  status.textContent = message;
+}
+
+function exportBaseId(result) {
+  if (result.canary && result.canary.enabled && result.canary.value) return result.canary.value;
+  return 'seed-' + result.seed;
+}
+
+function triggerDownload(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.rel = 'noopener';
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Revoke after the click has been handled by the browser.
+  setTimeout(() => {
+    try {
+      URL.revokeObjectURL(url);
+    } catch {
+      /* ignore */
+    }
+  }, 1500);
+}
+
+function handleExport(kind) {
+  const result = state.lastResult;
+  if (!result) return;
+  let content;
+  let filename;
+  let mime;
+  try {
+    const testCase = buildTestCase(result, { verification: state.verify });
+    const id = exportBaseId(result);
+    if (kind === 'promptfoo') {
+      content = buildPromptfooYaml([testCase]);
+      filename = 'brecha-promptfoo-' + id + '.yaml';
+      mime = 'application/yaml;charset=utf-8';
+    } else {
+      content = toJsonl(testCase);
+      filename = 'brecha-case-' + id + '.jsonl';
+      mime = 'application/jsonl;charset=utf-8';
+    }
+  } catch (error) {
+    showFormError(errorMessageOf(error, 'form.error.generic'));
+    return;
+  }
+  triggerDownload(content, filename, mime);
+  setResultStatus(t(state.lang, 'export.done'));
 }
 
 /* ------------------------------------------------------------------ */
@@ -1245,6 +1587,31 @@ function bindEvents() {
   $('custom-goal').addEventListener('input', () => clearFieldError('custom-goal'));
   $('seed').addEventListener('input', () => clearFieldError('seed'));
 
+  $('canary-enabled').addEventListener('change', () => {
+    storageSet('localStorage', CANARY_ENABLED_STORAGE_KEY, $('canary-enabled').checked ? '1' : '0');
+    clearFieldError('canary-prefix');
+    clearFieldError('callback-url');
+    syncCanaryFields();
+    updateStaleHint();
+  });
+  $('canary-prefix').addEventListener('input', () => {
+    storageSet('localStorage', CANARY_PREFIX_STORAGE_KEY, $('canary-prefix').value.trim());
+    clearFieldError('canary-prefix');
+  });
+  $('callback-url').addEventListener('input', () => {
+    storageSet('localStorage', CALLBACK_URL_STORAGE_KEY, $('callback-url').value.trim());
+    clearFieldError('callback-url');
+  });
+
+  $('verify-btn').addEventListener('click', handleVerifyClick);
+  $('export-jsonl-btn').addEventListener('click', () => handleExport('jsonl'));
+  $('export-promptfoo-btn').addEventListener('click', () => handleExport('promptfoo'));
+  bindCopyButton(
+    $('canary-plant-copy-btn'),
+    () => $('canary-plant-line').textContent,
+    'copy.aria.canaryPlant'
+  );
+
   $('ai-provider').addEventListener('change', handleProviderChange);
   $('ai-base-url').addEventListener('input', () => {
     persistAiSettings();
@@ -1284,6 +1651,7 @@ function init() {
   bindEvents();
   applyStaticI18n();
   loadAiSettings();
+  loadCanarySettings();
   populateSelects();
   setMode('simple');
   syncConditionalFields();
@@ -1306,6 +1674,7 @@ function init() {
   syncCarrierFromFormat();
   resetCarrierOutput();
   updateCarrierFileInfo();
+  renderVerify(null);
 }
 
 init();

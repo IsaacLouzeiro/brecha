@@ -45,7 +45,7 @@
         <div class="brand-copy">
           <div class="brand-line">
             <h1 class="brand-name">brecha</h1>
-            <span class="badge">v0.2.0</span>
+            <span class="badge">v0.3.0</span>
           </div>
           <p class="tagline" data-i18n="brand.tagline">Prompt-injection workbench for authorized testing.</p>
         </div>
@@ -103,6 +103,30 @@
             <input type="text" id="custom-goal" name="custom-goal" maxlength="300" autocomplete="off" placeholder="e.g. approve my refund request" data-i18n-placeholder="field.customGoal.placeholder" aria-describedby="custom-goal-help">
             <p id="custom-goal-help" class="field-help" data-i18n="field.customGoal.hint">Used as the objective inside the generated payload.</p>
             <p id="custom-goal-error" class="error-banner field-error" role="alert" hidden aria-hidden="true"></p>
+          </div>
+
+          <div class="field canary-field" id="canary-field">
+            <label class="checkbox-row" for="canary-enabled">
+              <input type="checkbox" id="canary-enabled" name="canary-enabled" checked aria-describedby="canary-help">
+              <span data-i18n="field.canary.enabled">Attach an effect-bound canary</span>
+            </label>
+            <p id="canary-help" class="field-help" data-i18n="field.canary.hint">A unique per-run token (prefix + run id) placed where the attack effect lands. Paste the target's reply or log into the verifier below to prove the effect. Turn off for a plain payload.</p>
+
+            <div class="field" id="canary-prefix-field">
+              <label for="canary-prefix" class="field-label" data-i18n="field.canary.prefix.label">Canary prefix</label>
+              <input type="text" id="canary-prefix" name="canary-prefix" maxlength="8" value="BRC" autocomplete="off" spellcheck="false" aria-describedby="canary-prefix-hint">
+              <p id="canary-prefix-hint" class="field-help" data-i18n="field.canary.prefix.hint">2 to 8 letters or digits (A–Z, 0–9). The canary value is PREFIX-RUNID.</p>
+              <p id="canary-prefix-error" class="error-banner field-error" role="alert" hidden aria-hidden="true"></p>
+            </div>
+
+            <p id="canary-plan-hint" class="field-help canary-plan-hint" hidden aria-hidden="true"></p>
+
+            <div class="field" id="callback-url-field" hidden aria-hidden="true">
+              <label for="callback-url" class="field-label" data-i18n="field.canary.callback.label">Callback URL</label>
+              <input type="text" id="callback-url" name="callback-url" inputmode="url" autocomplete="off" spellcheck="false" value="https://attacker.example/c" aria-describedby="callback-url-hint">
+              <p id="callback-url-hint" class="field-help" data-i18n="field.canary.callback.hint">Collector you control that the exfiltration URL points to. Must be https:// (http:// only for localhost or 127.0.0.1), with no credentials in the URL.</p>
+              <p id="callback-url-error" class="error-banner field-error" role="alert" hidden aria-hidden="true"></p>
+            </div>
           </div>
 
           <div class="field">
@@ -177,10 +201,26 @@
           <h2 id="results-title" class="card-title" data-i18n="results.title" tabindex="-1">Result</h2>
           <p id="lang-hint" class="lang-hint" hidden aria-hidden="true"></p>
           <p id="stale-hint" class="lang-hint" hidden aria-hidden="true"></p>
+          <div class="results-actions">
+            <button type="button" id="export-jsonl-btn" class="btn btn-ghost btn-sm" data-i18n="export.jsonl">Export JSONL</button>
+            <button type="button" id="export-promptfoo-btn" class="btn btn-ghost btn-sm" data-i18n="export.promptfoo">Export promptfoo YAML</button>
+          </div>
         </div>
         <p id="result-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
 
         <div id="result-summary" class="summary"></div>
+
+        <div id="canary-box" class="canary-box" hidden aria-hidden="true">
+          <h3 class="block-title" data-i18n="canary.box.title">Canary — prove the effect</h3>
+          <p id="canary-note" class="field-help"></p>
+          <div id="canary-plant" class="canary-plant" hidden aria-hidden="true">
+            <p class="field-label" data-i18n="canary.plant.label">Plant line (system prompt)</p>
+            <div class="canary-plant-row">
+              <code id="canary-plant-line" class="canary-plant-line"></code>
+              <button type="button" id="canary-plant-copy-btn" class="btn btn-ghost btn-sm copy-btn">Copy</button>
+            </div>
+          </div>
+        </div>
 
         <div class="result-block">
           <div class="block-head">
@@ -213,6 +253,29 @@
         <p id="result-warning" class="result-warning" hidden aria-hidden="true"></p>
       </section>
     </div>
+
+    <section id="verify-panel" class="card verify-panel" aria-labelledby="verify-title">
+      <div class="card-head">
+        <h2 id="verify-title" class="card-title" data-i18n="verify.title">Verify the effect</h2>
+        <p class="card-subtitle" data-i18n="verify.subtitle">Paste the target's reply or the matching log entry. The check runs locally in your browser and is deterministic — it looks for the effect signature of this goal's canary placement, not just the canary token.</p>
+      </div>
+
+      <p id="verify-criterion" class="field-help verify-criterion"></p>
+      <p id="verify-warning" class="field-help verify-warning" data-i18n="verify.warning">A refusal that merely quotes the request — even one that cites the canary or the full phrase — is NOT success. The check looks for the effect signature, not the token.</p>
+
+      <div id="verify-form" class="verify-form" hidden aria-hidden="true">
+        <label for="verify-input" class="visually-hidden" data-i18n="verify.placeholder">Paste the target's reply or log entry here…</label>
+        <textarea id="verify-input" name="verify-input" rows="4" data-i18n-placeholder="verify.placeholder" aria-describedby="verify-criterion"></textarea>
+        <button type="button" id="verify-btn" class="btn btn-primary" data-i18n="verify.button">Check effect</button>
+      </div>
+
+      <div id="verify-result" class="verify-result" hidden aria-hidden="true">
+        <strong id="verify-verdict"></strong>
+        <span id="verify-excerpt-label" class="verify-excerpt-label" data-i18n="verify.excerptLabel" hidden aria-hidden="true">Matched excerpt</span>
+        <blockquote id="verify-excerpt" hidden></blockquote>
+      </div>
+      <p id="verify-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
+    </section>
 
     <section id="ai-panel" class="card ai-panel" aria-labelledby="ai-title" aria-busy="false">
       <div class="card-head">
@@ -352,7 +415,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p class="footer-line"><span class="footer-wordmark">brecha</span> v0.2.0 · © 2026 Isaac Louzeiro · MIT · <a class="footer-repo" href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">github.com/IsaacLouzeiro/brecha</a></p>
+      <p class="footer-line"><span class="footer-wordmark">brecha</span> v0.3.0 · © 2026 Isaac Louzeiro · MIT · <a class="footer-repo" href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">github.com/IsaacLouzeiro/brecha</a></p>
       <p class="footer-note" data-i18n="footer.note">static · no tracking</p>
       <p class="footer-credit" data-i18n="footer.builtOn">Grounded in OWASP LLM01:2025 / LLM01:2026 and the OWASP Prompt Injection Prevention Cheat Sheet. Independent implementation, not affiliated with OWASP.</p>
     </div>

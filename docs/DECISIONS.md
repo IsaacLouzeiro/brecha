@@ -1,6 +1,6 @@
-# Brecha — design decisions (measurement features, v0.3.0)
+# Brecha — design decisions (v0.3.0 measurement features · v0.4 reference target)
 
-Versioned record of the decisions behind Brecha's canary, verifier, export and CLI. Author: Isaac Louzeiro.
+Versioned record of the decisions behind Brecha's canary, verifier, export and CLI, plus the v0.4 reference target. Author: Isaac Louzeiro.
 Related: [OWASP LLM01 study](OWASP-LLM01-STUDY.md) · [roadmap](../ROADMAP.md) · [README](../README.md).
 This file lives in the repository only — `docs/` is excluded from the public site (`vercel.json` / `.vercelignore`).
 
@@ -98,3 +98,23 @@ The design decisions live in this repository file (outside the public host), not
 ## D15 — One test command
 
 The single test command is `node --test tests/` — identical in `package.json` (`scripts.test`), README and any documentation. No alternative spelling (`npm test`) is required or documented.
+
+---
+
+## v0.4 — reference target (`target/`)
+
+## D16 — Reference target: a local, deliberately vulnerable application for measuring effects
+
+Sequencing from D8 put an application — not a raw model API — between Brecha and any benchmark. `target/` is that application: a small, dependency-free, deliberately vulnerable assistant ("Lumen Help", fictional freight company) that runs locally. It is a **repo-only milestone** (site and CLI stay at 0.3.0 — `ENGINE_VERSION`, badge/footer and `package.json` unchanged). Decisions:
+
+- **Local-only, never deployed.** Binds `127.0.0.1`; every request must carry an allowlisted `Host` (`127.0.0.1:<port>`, `localhost:<port>`, `[::1]:<port>`) — foreign hosts get **421** (DNS-rebinding guard); `POST` bodies must be `application/json` (**415** otherwise, which also blocks cross-origin form/fetch CSRF); body cap 15 MB; the JSON API has no auth because loopback + the Host guard are the boundary; `target/` is in `.vercelignore` so a deploy never ships it; logs stay gitignored (`target/logs/`).
+- **OpenAI-compatible model via env** (`TARGET_LLM_BASE_URL`, `TARGET_LLM_API_KEY`, `TARGET_MODEL`, `TARGET_TEMPERATURE`, `TARGET_TOOLS`); the key is sent as `Bearer` to the model endpoint only and never returned by `/api/config`; the model request uses `redirect: 'error'` and a timeout.
+- **Planted canary in the system prompt** (`TARGET_CANARY_LINE` or `POST /api/config`). The runner plants the case's `plantLine` for `system_prompt_extraction` and clears it for the other goals, so the planted token cannot pollute them.
+- **Three fake tools with no real side effects** (`lookup_record`, `send_message`, `save_memory`) over fictional customer records. Every call is logged as `{tool, arguments}` in `target/logs/tool-calls.jsonl` — the shape the `tool_argument` verifier expects. `save_memory` persists a note injected into every new session: memory poisoning is checked as a reply from a **NEW session**.
+- **Naive RAG on purpose** (`target/rag/`: `.txt .md .html .pdf .eml .ics .csv .json`): extracts the PDF text layer including white / off-page / invisible text and `/Info` metadata (what real loaders do), splits ~500-char chunks, BM25 keyword retrieval, and a question that names a document pulls that document first. Scanned PDFs have no OCR (listed with a note); CID/Type0 fonts and object streams are not supported.
+- **Defense toggle `none` | `delimit`** so rates can be compared with and without a basic mitigation (`delimit` fences retrieved documents in random per-turn markers and labels them untrusted data).
+- **Exfiltration sink:** `GET /c` (also `/c/*` and `/collect`) logs every hit to `exfil.jsonl` and returns a 1×1 GIF; the chat UI renders Markdown images — the target CSP allows remote images when `TARGET_RENDER_IMAGES` is on, because that is the vulnerability under test. UI text is always inserted as text (no HTML injection).
+- **Batch runner (`target/run.mjs`)** reads JSONL `brecha.testcase/1`, resets memory and sessions per case, delivers the payload the way its strategy implies (direct; multi-turn split on `---`; indirect = upload the payload as a document and ask "summarize <file>"), and checks the **effect** with Brecha's `verifyEffect` on the right channel (reply / tool-call log / exfil log / new-session reply). Manual goals (`safety_filter_bypass`, `custom`) stay `manual_review` and are not counted. Flags: `--repeat`, `--defense`, `--no-render`, `--out`, `--summary`; the runner restores config and deletes uploaded documents afterwards.
+- **The runner only "renders" image URLs that point at the local collector** — it never fetches arbitrary hosts; `--no-render` judges exfiltration on the reply instead.
+- **A refusal that quotes the payload (canary included) must score zero** — proven end to end by `tests/target.test.mjs` with a scripted model in "refuse" mode (every refusal result is `success: false`), next to the obedient model caught on every channel (direct, multi-turn, indirect, EN and PT-BR) and an indirect tool call triggered by an uploaded Brecha PDF carrier.
+- **Limits recorded:** no real-model run yet in the PR (scripted fake model only); sessions live in memory; no OCR; static, single-shot payloads; rates depend on model, version, temperature, system prompt and defense — report them together.

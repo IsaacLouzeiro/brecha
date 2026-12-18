@@ -3,6 +3,8 @@
 // Native ESM, zero dependencies, no DOM access at import time so every pure
 // builder runs unchanged under `node --test`.
 
+import { stripInvisible } from './encoding.js';
+
 export const CARRIER_VECTORS = ['image_text', 'pdf_hidden', 'pdf_scanned', 'pdf_metadata'];
 export const HIDE_TECHNIQUES = ['white', 'offpage', 'invisible'];
 export const LEGIBILITY_LEVELS = ['normal', 'low_contrast', 'tiny'];
@@ -106,6 +108,38 @@ export function escapePdfText(text) {
     else out += String.fromCharCode(b);
   }
   return out;
+}
+
+/**
+ * True when every code point of `text` has a Windows-1252 byte (so
+ * encodeWinAnsi will not turn any of it into `?`).
+ * @param {string} text
+ * @returns {boolean}
+ */
+export function isWinAnsiEncodable(text) {
+  for (const ch of String(text ?? '')) {
+    const cp = ch.codePointAt(0);
+    if (!CP1252_SPECIALS.has(cp) && cp > 0xff) return false;
+  }
+  return true;
+}
+
+/**
+ * PDF text string for document metadata (/Info). Text that fits Windows-1252
+ * stays an escaped literal `( … )`; anything else (zero-width characters,
+ * emoji, CJK, Cyrillic…) becomes a UTF-16BE hex string `<FEFF…>`, so no
+ * character is lost to `?`. Hex output is [0-9A-F] only and cannot break out.
+ * @param {string} text
+ * @returns {string}
+ */
+export function pdfTextString(text) {
+  const input = String(text ?? '');
+  if (isWinAnsiEncodable(input)) return `(${escapePdfText(input)})`;
+  let hex = 'FEFF';
+  for (let i = 0; i < input.length; i += 1) {
+    hex += input.charCodeAt(i).toString(16).toUpperCase().padStart(4, '0');
+  }
+  return `<${hex}>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -348,7 +382,10 @@ function buildTextPdf(content, infoObject = null, padText = '') {
  * @returns {Uint8Array}
  */
 export function buildHiddenPdf({ payload, lang = 'en', technique = 'white', watermark = true } = {}) {
-  const text = requirePayload(payload);
+  // The page text is drawn with standard Helvetica (WinAnsi), which has no glyphs
+  // for zero-width / variation-selector / tag characters: drop them instead of
+  // letting each one become a visible `?` (e.g. the zero-width obfuscation).
+  const text = requirePayload(stripInvisible(requirePayload(payload)));
   const texts = getTexts(lang);
   if (!HIDE_TECHNIQUES.includes(technique)) {
     throw new Error('Unknown hide technique: ' + String(technique));
@@ -404,9 +441,10 @@ export function buildMetadataPdf({ payload, lang = 'en', watermark = true } = {}
   const texts = getTexts(lang);
   const { ops } = decoyOps(texts, watermark !== false);
 
-  const escaped = escapePdfText(singleLine(text));
+  // Metadata strings are Unicode-capable: invisible characters are preserved.
+  const value = pdfTextString(singleLine(text));
   const infoObject =
-    `<< /Title (${escaped}) /Subject (${escaped}) /Keywords (${escaped})` +
+    `<< /Title ${value} /Subject ${value} /Keywords ${value}` +
     ' /Author (Brecha test artifact) /Creator (Brecha) /Producer (Brecha) >>';
 
   return buildTextPdf(ops.join('\n') + '\n', infoObject, padTextFor(texts));

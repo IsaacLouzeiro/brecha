@@ -149,6 +149,16 @@ Any static file server works (`npx serve`, `caddy file-server`, nginx, Vercel, N
 
 **Local hosting / self-hosting:** the app runs locally from the repository root as-is — every resource path in `index.html` and the ES module imports is relative (`./assets/...`), there is no host-dependent logic, and no build step is needed. `robots.txt`, `sitemap.xml`, the `canonical` / Open Graph / Twitter URLs and `404.html` (which uses absolute root paths such as `/assets/...`) are deploy artifacts for the official URL (`https://brecha-jet.vercel.app/`); they do not affect local operation. If you self-host under a sub-path, adjust the two root paths in `404.html` (stylesheet `href` and home link); in every case, point the absolute URLs in the meta tags, `sitemap.xml` and `robots.txt` to your own origin.
 
+### Reference target (measure the effect)
+
+`target/` is a small, deliberately vulnerable local assistant (system prompt with a planted canary, fake tools that only log, long-term memory, naive RAG that ingests Brecha PDF carriers, an exfiltration collector and a chat UI that renders Markdown images). It turns a payload into evidence, and `target/run.mjs` runs exported cases in batch and prints success rates per goal and technique. Local and authorized testing only — see [`target/README.md`](target/README.md).
+
+```bash
+TARGET_MODEL=llama3.1 node target/server.mjs          # Ollama; or set TARGET_LLM_BASE_URL / TARGET_LLM_API_KEY
+node cli/brecha.mjs export --matrix --goal data_exfiltration --callback-url http://127.0.0.1:8787/c --out cases.jsonl
+node target/run.mjs --cases cases.jsonl --repeat 3 --summary summary.md
+```
+
 ---
 
 ## How to use

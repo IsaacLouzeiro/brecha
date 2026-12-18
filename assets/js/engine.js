@@ -14,7 +14,7 @@ import {
 } from './catalog.js';
 import { applyEncoding } from './encoding.js';
 
-export const ENGINE_VERSION = '0.1.1';
+export const ENGINE_VERSION = '0.2.0';
 
 // Internal token used to shield dynamic content (encoded text / embedded instruction)
 // from the template renderer and then swap it back in.

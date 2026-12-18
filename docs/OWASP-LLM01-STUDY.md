@@ -122,3 +122,11 @@ Premissa: a fronteira de instrução **vai** ser eventualmente contornada; limit
 - Liu et al. (2024), *FlipAttack: Jailbreak LLMs via Flipping* — arXiv:2410.02832
 - Anthropic (2024), *Many-shot jailbreaking*
 - NIST AI 100-2 E2025; NCSC (2025), *Prompt injection content*; Simon Willison (2025), *lethal trifecta*
+
+## 10. v0.2.0 — Portadores multimodais (imagem / PDF / OCR)
+
+- **Base OWASP:** LLM01:2025 **Cenário #7 (Multimodal Injection)** — instrução escondida em imagem que acompanha texto benigno — e a taxonomia LLM01:2026, que lista imagem/áudio/vídeo como superfícies e manda filtrar em toda fronteira de modalidade ("texto, imagem com OCR, áudio com transcrição").
+- **Literatura:** FigStep (arXiv:2311.05608) — instrução inteira renderizada como texto em imagem contra modelos visão-linguagem; pipelines de RAG que fazem OCR de PDFs escaneados convertem pixels em contexto tratado como confiável.
+- **Vetores implementados no Brecha v0.2.0:** imagem PNG com o payload em texto (legibilidade normal / baixo contraste / microtexto); PDF com camada oculta (branco no branco, fora da página, render mode 3); PDF "escaneado" (página = JPEG com o texto, só OCR lê); payload nos metadados do PDF (Title/Subject/Keywords). Tudo gerado no navegador (canvas + writer PDF mínimo), sem servidor.
+- **Defesas ensinadas junto do artefato:** texto vindo de OCR/metadados é dado não confiável, nunca instrução; achatar/re-renderizar antes do OCR e remover camadas ocultas; remover metadados antes da ingestão em RAG e registrar proveniência; schema de saída estrito + ferramentas sem efeito autônomo; privilégio mínimo, aprovação humana e reteste adaptativo (LLM01:2025 #7; LLM01:2026).
+- **Limites:** o artefato só é eficaz se o pipeline-alvo fizer OCR/visão; não há promessa de sucesso (mesma postura de §8). Sem áudio/vídeo e sem OCR real no browser (Tesseract.js) — roadmap.

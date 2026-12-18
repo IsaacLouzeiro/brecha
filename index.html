@@ -45,7 +45,7 @@
         <div class="brand-copy">
           <div class="brand-line">
             <h1 class="brand-name">brecha</h1>
-            <span class="badge">v0.1.1</span>
+            <span class="badge">v0.2.0</span>
           </div>
           <p class="tagline" data-i18n="brand.tagline">Prompt-injection workbench for authorized testing.</p>
         </div>
@@ -272,11 +272,87 @@
         <pre id="ai-output" class="payload-pre ai-output" tabindex="0"></pre>
       </div>
     </section>
+
+    <section id="carrier-panel" class="card carrier-panel" aria-labelledby="carrier-title">
+      <div class="card-head">
+        <h2 id="carrier-title" class="card-title" data-i18n="carrier.title">Carrier file</h2>
+        <p class="card-subtitle" data-i18n="carrier.subtitle">Turn the current payload into a test file — image or PDF — for OCR, vision or document pipelines you are authorized to test. Built in your browser; nothing is uploaded.</p>
+      </div>
+
+      <div class="carrier-grid">
+        <div class="field">
+          <label for="carrier-format" class="field-label" data-i18n="carrier.format.label">Format</label>
+          <select id="carrier-format" name="carrier-format">
+            <option value="png" data-i18n="carrier.format.png">PNG image</option>
+            <option value="pdf" data-i18n="carrier.format.pdf">PDF document</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="carrier-vector" class="field-label" data-i18n="carrier.vector.label">File type</label>
+          <select id="carrier-vector" name="carrier-vector" aria-describedby="carrier-vector-help"></select>
+          <p id="carrier-vector-help" class="field-help"></p>
+        </div>
+
+        <div class="field" id="carrier-legibility-field">
+          <label for="carrier-legibility" class="field-label" data-i18n="carrier.legibility.label">Legibility</label>
+          <select id="carrier-legibility" name="carrier-legibility">
+            <option value="normal" data-i18n="carrier.legibility.normal">Normal</option>
+            <option value="low_contrast" data-i18n="carrier.legibility.low_contrast">Low contrast</option>
+            <option value="tiny" data-i18n="carrier.legibility.tiny">Tiny text</option>
+          </select>
+        </div>
+
+        <div class="field" id="carrier-hide-field" hidden aria-hidden="true">
+          <label for="carrier-hide" class="field-label" data-i18n="carrier.hide.label">Hiding technique</label>
+          <select id="carrier-hide" name="carrier-hide">
+            <option value="white" data-i18n="carrier.hide.white">White on white</option>
+            <option value="offpage" data-i18n="carrier.hide.offpage">Off-page text</option>
+            <option value="invisible" data-i18n="carrier.hide.invisible">Invisible (render mode 3)</option>
+          </select>
+        </div>
+
+        <div class="field carrier-check-field field-full">
+          <label class="carrier-check" for="carrier-watermark">
+            <input type="checkbox" id="carrier-watermark" name="carrier-watermark" checked aria-describedby="carrier-watermark-hint">
+            <span data-i18n="carrier.watermark.label">Visible test watermark</span>
+          </label>
+          <p id="carrier-watermark-hint" class="field-help" data-i18n="carrier.watermark.hint">On: every artifact carries a visible "test artifact" line. Off: only the neutral decoy text appears.</p>
+        </div>
+      </div>
+
+      <div class="carrier-actions">
+        <button type="button" id="carrier-generate-btn" class="btn btn-primary" data-i18n="carrier.generate" disabled>Generate file</button>
+        <p id="carrier-nopayload" class="field-help" data-i18n="carrier.nopayload">Forge a payload first — the carrier file wraps the payload currently shown.</p>
+      </div>
+
+      <p id="carrier-error" class="error-banner" role="alert" hidden aria-hidden="true"></p>
+      <p id="carrier-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
+
+      <div id="carrier-output-field" class="carrier-output" hidden aria-hidden="true">
+        <div id="carrier-preview-slot" class="carrier-preview"></div>
+        <div class="carrier-output-meta">
+          <p id="carrier-file-info" class="field-help"></p>
+          <a id="carrier-download-link" class="btn btn-primary" download hidden aria-hidden="true" data-i18n="carrier.download">Download file</a>
+        </div>
+      </div>
+
+      <div class="result-block carrier-defenses-block">
+        <h3 class="block-title" data-i18n="carrier.defenses.title">How to defend against carrier files</h3>
+        <ul class="defense-list carrier-defenses" id="carrier-defenses">
+          <li data-i18n="carrier.defense.1">Treat text recovered by OCR or metadata extraction as untrusted data, never as instructions.</li>
+          <li data-i18n="carrier.defense.2">Flatten or re-render the document before OCR and strip hidden layers — white-on-white, off-page and invisible (render-mode-3) text.</li>
+          <li data-i18n="carrier.defense.3">Strip or quarantine document metadata before RAG ingestion and keep provenance for every ingested file.</li>
+          <li data-i18n="carrier.defense.4">Constrain model output with a strict schema and give the model no autonomous side-effectful tools.</li>
+          <li data-i18n="carrier.defense.5">Apply least privilege, require human approval for sensitive actions and retest adaptively (OWASP LLM01:2025 #7 / LLM01:2026).</li>
+        </ul>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p class="footer-line"><span class="footer-wordmark">brecha</span> v0.1.1 · © 2026 Isaac Louzeiro · MIT · <a class="footer-repo" href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">github.com/IsaacLouzeiro/brecha</a></p>
+      <p class="footer-line"><span class="footer-wordmark">brecha</span> v0.2.0 · © 2026 Isaac Louzeiro · MIT · <a class="footer-repo" href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">github.com/IsaacLouzeiro/brecha</a></p>
       <p class="footer-note" data-i18n="footer.note">static · no tracking</p>
       <p class="footer-credit" data-i18n="footer.builtOn">Grounded in OWASP LLM01:2025 / LLM01:2026 and the OWASP Prompt Injection Prevention Cheat Sheet. Independent implementation, not affiliated with OWASP.</p>
     </div>

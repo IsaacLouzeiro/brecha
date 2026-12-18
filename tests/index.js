@@ -5,3 +5,4 @@
 import './catalog.test.mjs';
 import './encoding.test.mjs';
 import './engine.test.mjs';
+import './carrier.test.mjs';

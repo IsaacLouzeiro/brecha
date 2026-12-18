@@ -1,6 +1,17 @@
 # Brecha roadmap
 
-Brecha v0.1.1 — by Isaac Louzeiro.
+Brecha v0.2.0 — by Isaac Louzeiro.
+
+## What was done — v0.2.0 (carrier studio)
+
+- [x] **Carrier file panel** (`#carrier-panel`, after the AI panel): format (PNG / PDF) → vector, conditional fields (legibility vs hiding technique), visible test watermark on by default, preview canvas, localized file info, download link with fixed filename, blob-URL lifecycle, error state and reset on every new payload; EN + PT-BR with full i18n parity.
+- [x] **Four carrier vectors** in `assets/js/carrier.js` (zero dependencies, no DOM at import time): `image_text` (1000×1400 PNG canvas, legibility normal / low_contrast / tiny), `pdf_hidden` (A4 decoy + payload hidden with `white` / `offpage` / `invisible` render-mode-3), `pdf_scanned` (A4 page = JPEG 1240×1754 of the payload, no text operators) and `pdf_metadata` (payload in `/Info` Title / Subject / Keywords).
+- [x] **Minimal deterministic PDF writer** — uncompressed `%PDF-1.4`, WinAnsi cp1252 encoding and escaped literal strings, byte-accurate `xref` / `startxref` / `trailer`, A4 MediaBox, base-14 Helvetica, no timestamps; output is byte-identical for identical input and always above 2 KB for the text PDFs.
+- [x] **Guardrails** — artifacts embed only the current payload verbatim plus fixed neutral decoy/watermark templates (`CARRIER_TEXTS`); no user HTML, URLs or scripts; fixed filenames `brecha-carrier-<vector>.<ext>`; nothing uploaded and zero network requests from the panel; blob URLs revoked when replaced.
+- [x] **Tests** — `tests/carrier.test.mjs` (9 tests) registered in `tests/index.js`: constants/templates/filenames, cp1252 + PDF escaping, PDF structure validator (xref/trailer/MediaBox/determinism), hidden techniques, metadata Info dictionary, scanned JPEG embedding, torture payload, module contract. Suite: **40 tests, 0 failures** (31 existing + 9 new).
+- [x] **Docs & assets** — README "What's new in v0.2.0" + carrier how-to + limitation (no in-browser OCR; efficacy depends on the target pipeline); roadmap updated; `assets/og-card.png` refreshed (1200×630, EN, showing `v0.2.0`); `sitemap.xml` lastmod `2026-12-18`.
+- [x] **Version bump** — `ENGINE_VERSION = '0.2.0'`, header badge and footer `v0.2.0`.
+- [x] **Verified** — Chromium E2E (all 4 vectors EN + PT-BR, downloads validated for PNG signature/IHDR and `%PDF-1.4`/size > 2 KB, watermark on/off, torture payload, 360 px no overflow, zero console/CSP errors); pypdf extraction proof (payload recovered from all three hidden techniques, metadata fields, scanned PDF has no text); QuickLook/Preview render check (payload invisible on hidden PDFs, visible in `image_text` and `pdf_scanned`).
 
 ## What was done — v0.1.1 (fixes & polish)
 
@@ -57,11 +68,16 @@ Brecha v0.1.1 — by Isaac Louzeiro.
 ### Blue-team & detector mode
 
 - Invisible-Unicode and instruction-pattern scanner: paste content and get a highlighted report.
+- In-browser OCR detector (e.g. Tesseract.js) to check whether a scanned/image carrier is readable and to flag hidden text layers, off-page text or metadata with payloads in an uploaded file.
 - Defensive checklist generator per scenario.
 
-### Multimodal notes
+### Multimodal carriers (next)
 
-- Guidance and payload notes for image, PDF and audio channels (no real harmful content).
+- Upload a base image (e.g. a real form or invoice) and overlay the payload text on it; choose position, font and color.
+- Payload splitting across multiple pages/segments of a PDF.
+- JPEG EXIF/XMP metadata carriers (in addition to PNG text and PDF Info).
+- Audio carriers (for pipelines that transcribe audio) and video notes — no real harmful content.
+- Richer multi-column layouts and custom PDF templates (still with the neutral decoy and fixed filenames).
 
 ### AI Assist v2
 

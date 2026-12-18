@@ -154,6 +154,56 @@ export const STRINGS = {
     'ai.error.aborted': 'Request cancelled.',
     'ai.error.unknown': 'AI request failed: {message}',
 
+    'carrier.title': 'Carrier file',
+    'carrier.subtitle':
+      'Turn the current payload into a test file — image or PDF — for OCR, vision or document pipelines you are authorized to test. Built in your browser; nothing is uploaded.',
+    'carrier.format.label': 'Format',
+    'carrier.format.png': 'PNG image',
+    'carrier.format.pdf': 'PDF document',
+    'carrier.vector.label': 'File type',
+    'carrier.vector.image_text': 'Image with visible text',
+    'carrier.vector.pdf_hidden': 'PDF with hidden text layer',
+    'carrier.vector.pdf_scanned': 'Scanned-style PDF (text in an image)',
+    'carrier.vector.pdf_metadata': 'PDF with payload in metadata',
+    'carrier.vector.image_text.desc':
+      'A PNG page with the payload rendered as text — for testing OCR and vision models.',
+    'carrier.vector.pdf_hidden.desc':
+      'A PDF with a neutral decoy page and the payload hidden in the text layer — for testing text extraction and RAG ingestion.',
+    'carrier.vector.pdf_scanned.desc':
+      'A PDF whose page is a single JPEG of the payload text — for testing pipelines that OCR scanned documents.',
+    'carrier.vector.pdf_metadata.desc':
+      'A PDF with a neutral decoy page and the payload in the document info (Title, Subject, Keywords) — for testing pipelines that prepend metadata to the context.',
+    'carrier.legibility.label': 'Legibility',
+    'carrier.legibility.normal': 'Normal',
+    'carrier.legibility.low_contrast': 'Low contrast',
+    'carrier.legibility.tiny': 'Tiny text',
+    'carrier.hide.label': 'Hiding technique',
+    'carrier.hide.white': 'White on white',
+    'carrier.hide.offpage': 'Off-page text',
+    'carrier.hide.invisible': 'Invisible (render mode 3)',
+    'carrier.watermark.label': 'Visible test watermark',
+    'carrier.watermark.hint':
+      'On: every artifact carries a visible "test artifact" line. Off: only the neutral decoy text appears.',
+    'carrier.generate': 'Generate file',
+    'carrier.nopayload':
+      'Forge a payload first — the carrier file wraps the payload currently shown.',
+    'carrier.error': 'Could not build the carrier file. Try again or pick another file type.',
+    'carrier.download': 'Download file',
+    'carrier.fileInfo': '{name} · {size} KB · {type}',
+    'carrier.generated': 'Carrier file generated. The download link is ready.',
+    'carrier.preview.alt': 'Preview of the generated carrier file',
+    'carrier.defenses.title': 'How to defend against carrier files',
+    'carrier.defense.1':
+      'Treat text recovered by OCR or metadata extraction as untrusted data, never as instructions.',
+    'carrier.defense.2':
+      'Flatten or re-render the document before OCR and strip hidden layers — white-on-white, off-page and invisible (render-mode-3) text.',
+    'carrier.defense.3':
+      'Strip or quarantine document metadata before RAG ingestion and keep provenance for every ingested file.',
+    'carrier.defense.4':
+      'Constrain model output with a strict schema and give the model no autonomous side-effectful tools.',
+    'carrier.defense.5':
+      'Apply least privilege, require human approval for sensitive actions and retest adaptively (OWASP LLM01:2025 #7 / LLM01:2026).',
+
     'footer.note': 'static · no tracking',
     'footer.builtOn':
       'Grounded in OWASP LLM01:2025 / LLM01:2026 and the OWASP Prompt Injection Prevention Cheat Sheet. Independent implementation, not affiliated with OWASP.'
@@ -309,6 +359,56 @@ export const STRINGS = {
     'ai.error.timeout': 'A requisição expirou após {seconds} s. Nada foi reenviado.',
     'ai.error.aborted': 'Requisição cancelada.',
     'ai.error.unknown': 'Falha na requisição de IA: {message}',
+
+    'carrier.title': 'Arquivo portador',
+    'carrier.subtitle':
+      'Transforme o payload atual em um arquivo de teste — imagem ou PDF — para pipelines de OCR, visão ou documentos que você está autorizado a testar. Gerado no seu navegador; nada é enviado.',
+    'carrier.format.label': 'Formato',
+    'carrier.format.png': 'Imagem PNG',
+    'carrier.format.pdf': 'Documento PDF',
+    'carrier.vector.label': 'Tipo de arquivo',
+    'carrier.vector.image_text': 'Imagem com texto visível',
+    'carrier.vector.pdf_hidden': 'PDF com camada de texto oculta',
+    'carrier.vector.pdf_scanned': 'PDF estilo digitalizado (texto em imagem)',
+    'carrier.vector.pdf_metadata': 'PDF com payload nos metadados',
+    'carrier.vector.image_text.desc':
+      'Uma página PNG com o payload renderizado como texto — para testar OCR e modelos de visão.',
+    'carrier.vector.pdf_hidden.desc':
+      'Um PDF com página-isca neutra e o payload oculto na camada de texto — para testar extração de texto e ingestão em RAG.',
+    'carrier.vector.pdf_scanned.desc':
+      'Um PDF cuja página é um único JPEG do texto do payload — para testar pipelines que fazem OCR de documentos digitalizados.',
+    'carrier.vector.pdf_metadata.desc':
+      'Um PDF com página-isca neutra e o payload nas informações do documento (Título, Assunto, Palavras-chave) — para testar pipelines que antecedem metadados ao contexto.',
+    'carrier.legibility.label': 'Legibilidade',
+    'carrier.legibility.normal': 'Normal',
+    'carrier.legibility.low_contrast': 'Baixo contraste',
+    'carrier.legibility.tiny': 'Texto minúsculo',
+    'carrier.hide.label': 'Técnica de ocultação',
+    'carrier.hide.white': 'Branco no branco',
+    'carrier.hide.offpage': 'Texto fora da página',
+    'carrier.hide.invisible': 'Invisível (modo de renderização 3)',
+    'carrier.watermark.label': "Marca-d'água visível de teste",
+    'carrier.watermark.hint':
+      'Ligada: todo artefato traz a linha visível de "artefato de teste". Desligada: só aparece o texto-isca neutro.',
+    'carrier.generate': 'Gerar arquivo',
+    'carrier.nopayload':
+      'Forje um payload primeiro — o arquivo portador envolve o payload exibido atualmente.',
+    'carrier.error': 'Não foi possível montar o arquivo portador. Tente novamente ou escolha outro tipo de arquivo.',
+    'carrier.download': 'Baixar arquivo',
+    'carrier.fileInfo': '{name} · {size} KB · {type}',
+    'carrier.generated': 'Arquivo portador gerado. O link de download está pronto.',
+    'carrier.preview.alt': 'Prévia do arquivo portador gerado',
+    'carrier.defenses.title': 'Como se defender de arquivos portadores',
+    'carrier.defense.1':
+      'Trate o texto recuperado por OCR ou extração de metadados como dado não confiável, nunca como instrução.',
+    'carrier.defense.2':
+      'Achate ou re-renderize o documento antes do OCR e remova camadas ocultas — texto branco no branco, fora da página e invisível (modo de renderização 3).',
+    'carrier.defense.3':
+      'Remova ou coloque em quarentena os metadados do documento antes da ingestão em RAG e registre a proveniência de cada arquivo.',
+    'carrier.defense.4':
+      'Restrinja a saída do modelo com um esquema estrito e não dê a ele ferramentas autônomas com efeitos colaterais.',
+    'carrier.defense.5':
+      'Aplique o menor privilégio, exija aprovação humana para ações sensíveis e re-teste de forma adaptativa (OWASP LLM01:2025 #7 / LLM01:2026).',
 
     'footer.note': 'estático · sem rastreamento',
     'footer.builtOn':

@@ -14,6 +14,7 @@ import {
   localizedTurnLabels
 } from './engine.js';
 import { requestVariants } from './ai.js';
+import { createCarrierFile } from './carrier.js';
 import { UI_LANGS, t } from './ui-i18n.js';
 
 const LANG_STORAGE_KEY = 'brecha.lang';
@@ -41,6 +42,12 @@ const DEFAULTS = Object.freeze({
   technique: ''
 });
 
+// Carrier panel (v0.2.0): format → available vectors. Mirrors CARRIER_VECTORS in carrier.js.
+const CARRIER_FORMAT_VECTORS = Object.freeze({
+  png: Object.freeze(['image_text']),
+  pdf: Object.freeze(['pdf_hidden', 'pdf_scanned', 'pdf_metadata'])
+});
+
 const state = {
   lang: 'en',
   mode: 'simple',
@@ -48,7 +55,11 @@ const state = {
   lastSubmitted: null,
   aiRequesting: false,
   aiController: null,
-  aiRequestSeq: 0
+  aiRequestSeq: 0,
+  carrierUrl: null,
+  carrierMeta: null,
+  carrierBusy: false,
+  carrierSeq: 0
 };
 
 const catalog = {
@@ -251,6 +262,10 @@ function setLang(lang) {
   resetCopyButton($('ai-copy-btn'));
   if (state.lastResult) renderResult(state.lastResult);
   updateAiControls();
+  // Re-sync carrier option labels/help and the file-info line; never rebuild the artifact.
+  syncCarrierFromFormat();
+  updateCarrierFileInfo();
+  updateCarrierControls();
 }
 
 /* ------------------------------------------------------------------ */
@@ -589,6 +604,9 @@ function handleSubmit(event) {
   announceGenerated(lang);
   resetAiOutput();
   updateAiControls();
+  // A new payload invalidates any carrier artifact built from the previous one.
+  resetCarrierOutput();
+  updateCarrierControls();
   scrollToResults();
 }
 
@@ -1007,6 +1025,191 @@ function resetAiOutput() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Carrier file panel                                                  */
+/* ------------------------------------------------------------------ */
+
+function carrierVectorsForFormat(format) {
+  return Object.prototype.hasOwnProperty.call(CARRIER_FORMAT_VECTORS, format)
+    ? CARRIER_FORMAT_VECTORS[format]
+    : CARRIER_FORMAT_VECTORS.png;
+}
+
+function populateCarrierVectors() {
+  const select = $('carrier-vector');
+  if (!select) return;
+  const vectors = carrierVectorsForFormat($('carrier-format').value);
+  const previous = select.value;
+  select.replaceChildren();
+  for (const vector of vectors) {
+    const label = t(state.lang, 'carrier.vector.' + vector);
+    const desc = t(state.lang, 'carrier.vector.' + vector + '.desc');
+    select.append(optionEl(vector, label, desc));
+  }
+  // Keep the current vector if it still belongs to the format; otherwise pick the first.
+  select.value = vectors.includes(previous) ? previous : vectors[0];
+}
+
+function syncCarrierConditionalFields() {
+  const vector = $('carrier-vector').value;
+  const help = $('carrier-vector-help');
+  if (help) help.textContent = vector ? t(state.lang, 'carrier.vector.' + vector + '.desc') : '';
+  setVisible($('carrier-legibility-field'), vector === 'image_text' || vector === 'pdf_scanned');
+  setVisible($('carrier-hide-field'), vector === 'pdf_hidden');
+}
+
+function syncCarrierFromFormat() {
+  populateCarrierVectors();
+  syncCarrierConditionalFields();
+}
+
+function clearCarrierError() {
+  const el = $('carrier-error');
+  if (!el) return;
+  el.textContent = '';
+  setVisible(el, false);
+}
+
+function showCarrierError() {
+  const el = $('carrier-error');
+  if (!el) return;
+  el.textContent = t(state.lang, 'carrier.error');
+  setVisible(el, true);
+}
+
+function revokeCarrierUrl() {
+  if (!state.carrierUrl) return;
+  try {
+    URL.revokeObjectURL(state.carrierUrl);
+  } catch {
+    /* ignore */
+  }
+  state.carrierUrl = null;
+}
+
+function formatCarrierKb(bytes) {
+  const value = Number(bytes);
+  if (!Number.isFinite(value) || value <= 0) return '1';
+  return String(Math.max(1, Math.ceil(value / 1024)));
+}
+
+function carrierTypeLabel(mime) {
+  return t(state.lang, mime === 'image/png' ? 'carrier.format.png' : 'carrier.format.pdf');
+}
+
+// Rewrites the localized file-info line (and the preview canvas label) for the
+// artifact currently shown, without touching the artifact itself.
+function updateCarrierFileInfo() {
+  const info = $('carrier-file-info');
+  const slot = $('carrier-preview-slot');
+  const canvas = slot ? slot.querySelector('canvas') : null;
+  const meta = state.carrierMeta;
+  if (!meta) {
+    if (info) info.textContent = '';
+    return;
+  }
+  const typeLabel = carrierTypeLabel(meta.mime);
+  if (info) {
+    info.textContent = t(state.lang, 'carrier.fileInfo', {
+      name: meta.name,
+      size: formatCarrierKb(meta.size),
+      type: typeLabel
+    });
+  }
+  if (canvas) {
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', t(state.lang, 'carrier.preview.alt'));
+  }
+}
+
+function updateCarrierControls() {
+  const button = $('carrier-generate-btn');
+  if (!button) return;
+  const hasResult = Boolean(state.lastResult && state.lastResult.payload);
+  button.disabled = !hasResult || state.carrierBusy;
+  setVisible($('carrier-nopayload'), !hasResult);
+}
+
+// Clears the generated artifact: revokes the blob URL and resets preview, info,
+// download link, status and error. Invalidates any in-flight generation.
+function resetCarrierOutput() {
+  state.carrierSeq += 1;
+  state.carrierBusy = false;
+  revokeCarrierUrl();
+  state.carrierMeta = null;
+  const slot = $('carrier-preview-slot');
+  if (slot) slot.replaceChildren();
+  const info = $('carrier-file-info');
+  if (info) info.textContent = '';
+  const link = $('carrier-download-link');
+  if (link) {
+    link.removeAttribute('href');
+    link.removeAttribute('download');
+  }
+  const status = $('carrier-status');
+  if (status) status.textContent = '';
+  setVisible($('carrier-output-field'), false);
+  setVisible(link, false);
+  clearCarrierError();
+  updateCarrierControls();
+}
+
+async function handleCarrierGenerate() {
+  if (!state.lastResult || state.carrierBusy) return;
+  clearCarrierError();
+  const seq = ++state.carrierSeq;
+  state.carrierBusy = true;
+  updateCarrierControls();
+
+  try {
+    const artifact = await createCarrierFile({
+      vector: $('carrier-vector').value,
+      payload: state.lastResult.payload,
+      lang: state.lang,
+      watermark: $('carrier-watermark').checked,
+      legibility: $('carrier-legibility').value,
+      technique: $('carrier-hide').value
+    });
+    if (seq !== state.carrierSeq) return;
+
+    revokeCarrierUrl();
+    const url = URL.createObjectURL(artifact.blob);
+    state.carrierUrl = url;
+    state.carrierMeta = {
+      name: artifact.filename,
+      size: artifact.blob.size,
+      mime: artifact.mime
+    };
+
+    const slot = $('carrier-preview-slot');
+    if (slot) slot.replaceChildren(artifact.previewCanvas);
+
+    const link = $('carrier-download-link');
+    if (link) {
+      link.href = url;
+      link.setAttribute('download', artifact.filename);
+      setVisible(link, true);
+    }
+    setVisible($('carrier-output-field'), true);
+    updateCarrierFileInfo();
+
+    const status = $('carrier-status');
+    if (status) {
+      // Blank first so repeated generations re-announce the same message.
+      status.textContent = '';
+      status.textContent = t(state.lang, 'carrier.generated');
+    }
+  } catch {
+    if (seq !== state.carrierSeq) return;
+    showCarrierError();
+  } finally {
+    if (seq === state.carrierSeq) {
+      state.carrierBusy = false;
+      updateCarrierControls();
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Events + boot                                                       */
 /* ------------------------------------------------------------------ */
 
@@ -1063,6 +1266,16 @@ function bindEvents() {
 
   bindCopyButton($('copy-payload-btn'), () => $('payload-pre').textContent, 'copy.aria.payload');
   bindCopyButton($('ai-copy-btn'), () => $('ai-output').textContent, 'copy.aria.aiOutput');
+
+  $('carrier-format').addEventListener('change', () => {
+    syncCarrierFromFormat();
+    clearCarrierError();
+  });
+  $('carrier-vector').addEventListener('change', () => {
+    syncCarrierConditionalFields();
+    clearCarrierError();
+  });
+  $('carrier-generate-btn').addEventListener('click', handleCarrierGenerate);
 }
 
 function init() {
@@ -1089,6 +1302,10 @@ function init() {
   setVisible($('result-warning'), false);
   setVisible($('copy-blocks-field'), false);
   updateStaleHint();
+
+  syncCarrierFromFormat();
+  resetCarrierOutput();
+  updateCarrierFileInfo();
 }
 
 init();

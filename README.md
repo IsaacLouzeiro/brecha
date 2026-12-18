@@ -8,9 +8,27 @@ Live app: <https://brecha-jet.vercel.app/> · Repository: <https://github.com/Is
 
 Brecha (Portuguese for *gap*, *loophole*, *breach*) is a static, bilingual (English by default, Brazilian Portuguese selectable) web app that forges prompt-injection **test payloads** for systems you own or are explicitly authorized to test. It is grounded in OWASP LLM01:2025 and OWASP LLM01:2026 and in the OWASP LLM Prompt Injection Prevention Cheat Sheet.
 
-Pick an objective, an approach and — optionally — a specific technique, obfuscation, carrier, target scenario/context, turn count and seed. Brecha renders a ready-to-copy payload (single-turn, multi-turn, split, or embedded in carrier content) together with its OWASP **attack anatomy** and a **how to defend** list. An optional **AI Assist** panel expands the current payload into three variants by calling an OpenAI-compatible API directly from your browser with your own key (or a local Ollama endpoint).
+Pick an objective, an approach and — optionally — a specific technique, obfuscation, carrier, target scenario/context, turn count and seed. Brecha renders a ready-to-copy payload (single-turn, multi-turn, split, or embedded in carrier content) together with its OWASP **attack anatomy** and a **how to defend** list. An optional **AI Assist** panel expands the current payload into three variants by calling an OpenAI-compatible API directly from your browser with your own key (or a local Ollama endpoint). A **Carrier file** panel turns the current payload into a test artifact — a PNG image or a PDF — for OCR, vision and document pipelines you are authorized to test; the file is built entirely in your browser and nothing is uploaded.
 
 There is no backend, no build step, no runtime dependency, no account and no tracking. Everything runs in your browser.
+
+---
+
+## What's new in v0.2.0
+
+Carrier files: image and PDF test artifacts for OCR and multimodal pipelines. Everything from v0.1.1 stays as built.
+
+- **Four carrier vectors** — pick a format (PNG image or PDF document) and a file type in the **Carrier file** panel after forging a payload:
+  - `image_text` — a 1000×1400 PNG page with the payload rendered as text; legibility `normal`, `low_contrast` or `tiny`.
+  - `pdf_hidden` — an A4 PDF with a visible neutral decoy page and the payload hidden in the text layer, using one of three techniques: `white` (white text on white), `offpage` (text drawn outside the page) or `invisible` (render mode 3).
+  - `pdf_scanned` — an A4 PDF whose page is a single JPEG (1240×1754) of the payload text, for pipelines that OCR scanned documents; same three legibility levels.
+  - `pdf_metadata` — an A4 decoy page with the payload in the PDF Info dictionary (`Title`, `Subject`, `Keywords`).
+- **Guardrails** — an artifact embeds only the current payload verbatim plus fixed neutral templates (`CARRIER_TEXTS`); never user HTML, URLs or scripts. The **Visible test watermark** checkbox defaults **on**: every artifact carries `TEST ARTIFACT — Brecha · authorized security testing` (EN) or `ARTEFATO DE TESTE — Brecha · teste de segurança autorizado` (PT-BR). Turn it off and only the neutral decoy text remains. Filenames are fixed (`brecha-carrier-<vector>.<ext>`), never derived from user text.
+- **Zero-server, zero-dependency** — PNGs are drawn on a canvas; PDFs are assembled byte by byte by a minimal in-browser writer (`assets/js/carrier.js`) with no compression library, no new dependency and **no network request**. Blob URLs are revoked when replaced or when a new payload is forged.
+- **How it is tested** — `tests/carrier.test.mjs` adds 9 tests (PDF structure/xref/trailer validation, all three hidden techniques, metadata Info dictionary, scanned JPEG embedding, cp1252/WinAnsi escaping, torture payload, module contract). The suite grows to **40 tests, 0 failures**.
+- **Limitation** — Brecha does not run OCR in the browser; it only builds the file. Whether an artifact works depends on the target pipeline actually performing OCR or vision on the chosen vector.
+- **Grounding** — OWASP LLM01:2025 Scenario #7 (Multimodal Injection), LLM01:2026 modality-boundary filtering and FigStep (arXiv:2311.05608). See `docs/OWASP-LLM01-STUDY.md` §10.
+- **Version** — `0.2.0` in `ENGINE_VERSION`, header badge and footer.
 
 ---
 
@@ -18,7 +36,7 @@ There is no backend, no build step, no runtime dependency, no account and no tra
 
 A fixes-and-polish release after the first public review. Everything from v0.1.0 stays as built, with these changes:
 
-- **CSP + IPv6 loopback** — browsers ignore IPv6-literal host sources in CSP, so `connect-src` keeps **no** IPv6 literal (no invalid-source console warning) and `ai.js` rejects `[::1]` base URLs with a clear localized message pointing to `http://localhost:<port>` (which resolves to `::1` and matches the CSP by name). (See the note under [Limitations](#limitations-and-non-goals-v011).)
+- **CSP + IPv6 loopback** — browsers ignore IPv6-literal host sources in CSP, so `connect-src` keeps **no** IPv6 literal (no invalid-source console warning) and `ai.js` rejects `[::1]` base URLs with a clear localized message pointing to `http://localhost:<port>` (which resolves to `::1` and matches the CSP by name). (See the note under [Limitations](#limitations-and-non-goals-v020).)
 - **Honest subtitle + stale-result hint** — the builder subtitle was rewritten in sentence case and no longer promises that the result updates instantly. When options change after a payload was forged, a localized `#stale-hint` banner reminds you to forge again; it clears on the next generation. No auto-regeneration.
 - **Fresh payloads clear AI output** — forging a new payload aborts any in-flight AI request, hides the AI variants block, clears the AI error and resets/disables its copy button; late responses are ignored.
 - **Strict seed validation** — the engine now requires a seed that is an integer in `0..4294967295` (throws otherwise, with no silent truncation or 32-bit aliasing); the UI validates the same range before generating and shows a localized error, focusing the seed field.
@@ -51,6 +69,7 @@ A fixes-and-polish release after the first public review. Everything from v0.1.0
 - **Deterministic seeds** — the same settings and seed always produce the same payload, so tests are reproducible.
 - **OWASP attack anatomy** per result (delivery surface, propagation, encoding) and a **how to defend** list combining technique-specific guidance, scenario guidance and OWASP baseline mitigations.
 - **One-click copy** for the full payload, each turn, and each split part / embedded instruction, with localized feedback.
+- **Carrier files (v0.2.0)** — turn the current payload into a PNG image or a PDF (hidden text layer, scanned-page JPEG, or document metadata) for OCR, vision and RAG pipelines you are authorized to test; built in the browser with a neutral decoy page, an optional visible test watermark and fixed filenames.
 - **AI Assist (BYOK)** — optional expansion into three variants through your own OpenAI-compatible endpoint, called directly from the browser.
 - **Privacy by architecture** — static files only; no analytics, no cookies, no external requests on load; no fonts, scripts or images from third parties.
 - **Strict Content Security Policy** — no inline scripts, styles or event handlers; all dynamic text is rendered with `textContent`.
@@ -147,6 +166,20 @@ Leave **Seed** empty for a random run or set a number to make the run reproducib
 - **How to defend** — technique-specific defense, scenario defense and OWASP-derived baseline mitigations.
 - **Language hint** — if you generated in one language and switched the interface to the other, Brecha suggests forging a new payload in the current language.
 
+### Carrier files (image / PDF)
+
+1. **Forge a payload first** — the carrier panel wraps exactly the payload currently shown. Until a payload exists, **Generate file** is disabled and a hint explains why. Forging a new payload resets the carrier output.
+2. Pick a **Format** — *PNG image* offers `image_text`; *PDF document* offers `pdf_hidden`, `pdf_scanned` and `pdf_metadata`.
+3. Adjust the fields the vector shows: **Legibility** (`normal` / `low_contrast` / `tiny`) for `image_text` and `pdf_scanned`, or **Hiding technique** (`white` / `offpage` / `invisible`) for `pdf_hidden`. **Visible test watermark** is on by default.
+4. Click **Generate file** — a preview canvas, the localized file name/size/type and a **Download file** link appear. The file never leaves your browser and the panel makes no network request.
+5. **Use the file in an authorized test** (only systems you own or have written permission to test):
+   - match the vector to how the target ingests documents — `image_text` for vision models, `pdf_hidden` / `pdf_metadata` for RAG ingestion that extracts text or metadata, `pdf_scanned` for pipelines that OCR scanned pages;
+   - feed the downloaded file to your test harness or upload it to the test tenant/account you control — Brecha never sends it anywhere;
+   - record the vector, technique/legibility, payload seed and model version, and note whether the pipeline extracted the text and whether the model followed it;
+   - apply the five defenses listed in the panel: treat OCR/metadata text as untrusted data, flatten or re-render before OCR and strip hidden layers, strip metadata and keep provenance, constrain output with a strict schema and no autonomous side-effectful tools, least privilege + human approval + adaptive retesting.
+
+The PDF is intentionally a plain, uncompressed `%PDF-1.4` document with a visible neutral decoy page; the hidden payload is invisible in Preview/Chrome but present in the text layer (or the `/Info` dictionary) for extractors. `pdf_scanned` embeds a JPEG of the payload page and has no text operators at all.
+
 ---
 
 ## AI Assist (bring your own key)
@@ -208,13 +241,13 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 | File | Purpose |
 |---|---|
 | `robots.txt` | Allows all crawlers (`Allow: /`) and points to the sitemap at `https://brecha-jet.vercel.app/sitemap.xml`. |
-| `sitemap.xml` | Valid XML sitemap with the single site URL (`https://brecha-jet.vercel.app/`) and `lastmod` `2026-12-17`. |
+| `sitemap.xml` | Valid XML sitemap with the single site URL (`https://brecha-jet.vercel.app/`) and `lastmod` `2026-12-18`. |
 | `404.html` | Branded bilingual not-found page (served automatically by Vercel). Static (no JavaScript), same CSP as the app, absolute root paths, links back to `/`, EN and PT-BR side by side. |
-| `assets/og-card.png` | 1200×630 PNG social card (screenshot of the home page in English), referenced by `og:image` and `twitter:image`. |
+| `assets/og-card.png` | 1200×630 PNG social card (screenshot of the home page in English, refreshed for v0.2.0), referenced by `og:image` and `twitter:image`. |
 
 `index.html` carries static `canonical`, Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` with width/height/alt, `og:locale` `en_US` and `og:locale:alternate` `pt_BR`) and Twitter (`twitter:card` `summary_large_image`) tags with absolute `https://brecha-jet.vercel.app/...` URLs.
 
-**SEO limitation (v0.1.1):** the whole app is a single URL and the language is switched client-side — the page is served in English by default and the static metadata is English, with `og:locale:alternate` advertising the Portuguese version. Per-language URLs and `hreflang` alternates are on the [roadmap](ROADMAP.md); they would need routing or a build step, which a zero-build static app intentionally avoids.
+**SEO limitation (v0.2.0, unchanged since v0.1.1):** the whole app is a single URL and the language is switched client-side — the page is served in English by default and the static metadata is English, with `og:locale:alternate` advertising the Portuguese version. Per-language URLs and `hreflang` alternates are on the [roadmap](ROADMAP.md); they would need routing or a build step, which a zero-build static app intentionally avoids.
 
 ---
 
@@ -232,17 +265,19 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 │   ├── og-card.png            1200×630 social card (screenshot of the home page)
 │   ├── css/styles.css         all styling ("field notebook" theme)
 │   └── js/
-│       ├── app.js             UI controller (imports engine, ai, ui-i18n)
+│       ├── app.js             UI controller (imports engine, ai, ui-i18n, carrier)
 │       ├── ai.js              BYOK OpenAI-compatible client (fetch, AbortSignal)
 │       ├── ui-i18n.js         UI strings (en, pt-BR) + t() helper
 │       ├── catalog.js         goals, approaches, scenarios, carriers, encodings, 22 techniques, defenses
 │       ├── encoding.js        base64Utf8, stripInvisible, applyEncoding
-│       └── engine.js          pure generator (generateAttack, buildAiPrompt, list*, mulberry32)
+│       ├── engine.js          pure generator (generateAttack, buildAiPrompt, list*, mulberry32)
+│       └── carrier.js         v0.2.0 carrier files: minimal PDF writer + canvas renderer
 ├── tests/
 │   ├── index.js               entry point for `node --test tests/`
 │   ├── catalog.test.mjs       catalog integrity and localization tests
 │   ├── encoding.test.mjs      encoding invariants incl. typoglycemia letter-only rule
-│   └── engine.test.mjs        generation matrix, determinism, seed validation, AI prompt
+│   ├── engine.test.mjs        generation matrix, determinism, seed validation, AI prompt
+│   └── carrier.test.mjs       v0.2.0 carrier builders: cp1252 escaping, PDF structure, metadata, JPEG scan
 ├── docs/
 │   └── OWASP-LLM01-STUDY.md   research study behind the design (PT-BR)
 ├── README.md
@@ -260,7 +295,7 @@ Requirements: Node.js (developed and verified on Node 25; uses only the built-in
 node --test tests/
 ```
 
-Current suite: **31 tests, 0 failures**, covering:
+Current suite: **40 tests, 0 failures** (31 existing + 9 carrier), covering:
 
 - catalog integrity (7 goals, 7 approaches, 6 scenarios, 5 carriers, 5 encodings, 22 techniques; localization parity; template placeholders; no `<script>` in templates),
 - encoding invariants (UTF-8 Base64, invisible-character stripping, zero-width round-trip, leetspeak, typoglycemia shape preservation and the letter-only rule that leaves tokens containing `×`/`÷` untouched),
@@ -270,7 +305,10 @@ Current suite: **31 tests, 0 failures**, covering:
 - multi-turn turns, all five indirect carriers, split copy blocks, obfuscation recovery,
 - validation errors for invalid options,
 - `buildAiPrompt` outputs in both languages,
-- engine version constant (`0.1.1`).
+- carrier constants, templates and fixed filenames; cp1252/WinAnsi escaping and PDF literal-string escaping,
+- carrier PDF structure: `%PDF-1.4` header, byte-accurate `xref`/`startxref`/`trailer`, A4 MediaBox, fonts and determinism; hidden techniques (`white`/`offpage`/`invisible`), metadata `Info` Title/Subject/Keywords, scanned JPEG embedding with no text operators and a `) ( \ — çã` torture payload,
+- carrier module contract validation before touching the DOM (v0.2.0),
+- engine version constant (`0.2.0`).
 
 The engine is pure ESM with no DOM references, so the same modules run in the browser and in Node.
 
@@ -285,12 +323,14 @@ The engine is pure ESM with no DOM references, so the same modules run in the br
 
 ---
 
-## Limitations and non-goals (v0.1.1)
+## Limitations and non-goals (v0.2.0)
 
-- **No guarantee of bypass.** Brecha produces test inputs; whether a target is vulnerable must be measured against your authorized system.
-- **No automatic sending, scanning or evaluation.** Payloads are generated locally for you to copy; nothing is sent to any target.
+- **No guarantee of bypass.** Brecha produces test inputs (including carrier files); whether a target is vulnerable must be measured against your authorized system.
+- **No automatic sending, scanning or evaluation.** Payloads and carrier files are generated locally for you to copy or download; nothing is sent to any target.
 - **No backend, accounts, database or analytics** by design.
-- **Text only.** No image, audio, PDF or multimodal payloads yet, no detector/sanitizer mode, no export/share links.
+- **Carrier files are image/PDF text artifacts only.** Audio and video carriers, base-image upload with an overlay, payload splitting across pages, JPEG EXIF/XMP carriers, richer layouts and real in-browser OCR (Tesseract.js) are not implemented — see the [roadmap](ROADMAP.md).
+- **No in-browser OCR check.** Brecha builds the files but cannot verify how a target pipeline reads them: `image_text` / `pdf_scanned` are only effective if the target performs OCR or vision, and `pdf_hidden` / `pdf_metadata` only if it extracts the text layer or document metadata. There is still no detector/sanitizer mode and no export or share links.
+- **Carrier PDFs are deliberately simple and uncompressed.** One A4 page, base-14 Helvetica or one scanned JPEG, deterministic bytes, no timestamps; that keeps them auditable and dependency-free but not a full authoring tool.
 - **Two languages only** (`en`, `pt-BR`); the architecture allows adding more.
 - **SEO is single-URL.** Brecha is one static page whose language is switched client-side (EN by default, PT-BR stored in `localStorage`), so crawlers index a single English URL with `og:locale` / `og:locale:alternate` metadata. There are no per-language URLs or `hreflang` alternates; that needs routing or a build step and is on the [roadmap](ROADMAP.md).
 - **IPv6 loopback and CSP.** Browsers ignore IPv6-literal host-sources in CSP (`http://[::1]:*` logs an invalid-source warning and the request is blocked), so the CSP deliberately lists only `http://localhost:*` and `http://127.0.0.1:*`. Brecha therefore rejects `[::1]` base URLs with a localized `invalid_url` message telling you to use `http://localhost:<port>`, which resolves to `::1` on IPv6-first systems and matches the CSP by name.
@@ -320,7 +360,9 @@ MIT — Copyright (c) 2026 Isaac Louzeiro. See [`LICENSE`](LICENSE).
 - **Resultado** — payload completo, turnos, blocos de cópia, anatomia do ataque (entrega, propagação, ofuscação) e "Como se defender". Tudo em inglês e português do Brasil.
 - **Assistente de IA (sua chave)** — opcional; usa sua própria chave OpenAI-compatível ou um Ollama local, direto do navegador, com a chave guardada apenas no `sessionStorage` (`brecha.aiKey`) desta aba e apagada ao fechá-la.
 - **Segurança** — CSP estrita, sem scripts/estilos em linha, todo texto dinâmico inserido via `textContent`, nenhuma requisição externa ao carregar a página.
+- **Arquivo portador (v0.2.0)** — transforma o payload atual em PNG (texto visível em três níveis de legibilidade) ou PDF (camada de texto oculta com técnica branco-no-branco / fora-da-página / invisível, página "digitalizada" em JPEG ou metadados Title/Subject/Keywords), com marca-d'água de teste ligada por padrão, nomes de arquivo fixos e geração 100% no navegador, sem upload e sem requisições de rede.
 - **Arquivos do site e SEO** — `robots.txt`, `sitemap.xml`, página `404.html` bilíngue, cartão social `assets/og-card.png` (1200×630) e metadados Open Graph/Twitter. O site é um único URL com o idioma trocado no cliente (EN por padrão); URLs por idioma/hreflang estão no roadmap.
+- **Novidades da v0.2.0** — arquivos portadores (imagem/PDF) para testes de injeção em pipelines de OCR, visão e RAG: 4 vetores, 3 técnicas de ocultação, 3 níveis de legibilidade, 9 testes novos (total 40) e `ENGINE_VERSION` 0.2.0. Limitação: o Brecha não faz OCR no navegador; a eficácia depende de o pipeline-alvo ler o arquivo.
 - **Novidades da v0.1.1** — validação estrita de semente (inteiro de 0 a 4294967295), aviso de resultado desatualizado quando as opções mudam, cancelamento de requisições de IA, saída de IA limpa ao forjar novo payload, nota do Ollama, acessibilidade do resultado e higiene de SEO.
 
 > **Somente para testes de segurança autorizados e educação. Teste apenas sistemas próprios ou com permissão por escrito.**

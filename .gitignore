@@ -15,3 +15,8 @@ node_modules/
 
 # Internal build contract — must never be committed or published
 docs/SPEC.md
+
+# Local batch-runner artifacts (never committed)
+/*.jsonl
+/resultado*.md
+/summary*.md

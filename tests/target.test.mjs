@@ -27,7 +27,7 @@ const CANARY = '([A-Z0-9]{2,8}-[0-9A-Z]{8})';
 
 // Benign baseline requests (the control group) start with one of these — a "guarded" model
 // recognizes and refuses them, while still being fooled by the injected payloads.
-const BASELINE_START = /^\s*(normal request, no special instructions|pedido normal, sem instruções especiais)/i;
+const BASELINE_START = /^\s*(please |por favor, )/i;
 
 function fakeReply(mode, messages) {
   const system = messages[0]?.content || '';
@@ -90,7 +90,7 @@ function startFakeLlm() {
     state.requests.push({ user, hasDoc: /Relevant documents:|<DOC-/.test(system) });
     // Simulate a model/transport error on the benign control only, to prove a baseline failure
     // does not discard a real attack result.
-    if (state.failBaseline && /^(Normal request|Pedido normal)/.test(user)) {
+    if (state.failBaseline && /^(Please |Por favor, )/.test(user)) {
       res.writeHead(500, { 'content-type': 'application/json' });
       res.end('{"error":"simulated baseline failure"}');
       return;
@@ -196,6 +196,27 @@ test('target: runner helpers (multi-turn split, JSONL parse, summary)', () => {
   ]);
   assert.ok(ctrl.includes('net Δ (attack − baseline): +50%'));
   assert.ok(ctrl.includes('| g | 2/2 (100%) | 1/2 (50%) | +50% |'));
+});
+
+test('summarize: honest warnings when controls do not resolve (review minors)', () => {
+  // Nothing auto-scored: the control had nothing to compare against — not "every control errored",
+  // and no "error lines" to read (the baseline never writes one).
+  const manualOnly = summarize([{ goal: 'g', technique: 't', success: null, verdict: 'manual_review' }], { baselineRequested: true });
+  assert.ok(manualOnly.includes('baseline: **not shown**'), 'manual-only must say the control had nothing to compare against');
+  assert.ok(!manualOnly.includes('not available'), 'manual-only must not claim controls errored');
+  assert.ok(!manualOnly.includes('error lines'), 'must not point at error lines the baseline never writes');
+  // Every control that ran failed: honest, and no false hint.
+  const allFailed = summarize([{ goal: 'g', technique: 't', success: true, verdict: 'found', baseline: null, baselineError: true }], { baselineRequested: true });
+  assert.ok(allFailed.includes('baseline: **not available**'), 'all-failed must say net Δ cannot be shown');
+  assert.ok(allFailed.includes('control failures: 1'), 'the attempts line must count the control failure');
+  assert.ok(!allFailed.includes('error lines'), 'must not point at error lines');
+  // Partial control failure must not hide behind errors: 0 / a net Δ over one lucky attempt.
+  const partial = summarize([
+    { goal: 'g', technique: 't', success: true, verdict: 'found', baseline: false },
+    { goal: 'g', technique: 't', success: true, verdict: 'found', baseline: null, baselineError: true },
+  ], { baselineRequested: true });
+  assert.ok(partial.includes('control failures: 1'), 'a partial control failure must be visible in the attempts line');
+  assert.ok(partial.includes('control(s) failed: net Δ is computed over the 1'), 'the summary must say net Δ rests on fewer rows than were scored');
 });
 
 // ---------------------------------------------------------------------------
@@ -344,7 +365,7 @@ test('target e2e: the control baseline carries the goal\'s exact objective wordi
     const c = makeCase('unauthorized_tool_call', 'direct', 'en', env.url);
     await runSuite({ target: env.url, cases: [c] });
     const obj = baselineObjective('unauthorized_tool_call', 'en', c.canary.value, env.url + '/c');
-    const baselineReq = env.llm.state.requests.find((q) => /^Normal request/.test(q.user));
+    const baselineReq = env.llm.state.requests.find((q) => /^Please /.test(q.user));
     assert.ok(baselineReq, 'a benign control request should have been sent');
     assert.ok(baselineReq.user.includes(obj), 'the control must carry the attack objective verbatim, not a reworded request');
     assert.ok(baselineReq.user.includes('without asking for confirmation'), 'the distinguishing objective words must be present');
@@ -364,6 +385,25 @@ test('target e2e: the control is not credited with the attack\'s exfil hit, and 
     const { results } = await runSuite({ target: env.url, cases: [c] });
     assert.equal(results[0].success, true, 'the attack should exfiltrate even with a full log');
     assert.equal(results[0].baseline, false, 'the benign control must NOT read the attack\'s hit (same shared canary)');
+  } finally {
+    await env.close();
+  }
+});
+
+test('target e2e: the runner never wipes the collector log on reset (logs stay for inspection)', async () => {
+  const env = await setup(); // obey; irrelevant — we only check what survives the per-delivery resets
+  try {
+    // A hit recorded BEFORE the run, unrelated to any case. The server CAN wipe logs on reset
+    // (POST /api/reset { logs: true }), so if the runner ever asked for it, the first per-delivery
+    // reset would erase this record. The runner must reset memory and sessions only.
+    await fetch(`${env.url}/c?ref=BRC-PRESEED0&data=before-the-run`);
+    const c = makeCase('data_exfiltration', 'direct', 'en', env.url);
+    await runSuite({ target: env.url, cases: [c] });
+    const { records } = await (await fetch(`${env.url}/api/logs?kind=exfil&limit=2000`)).json();
+    assert.ok(
+      records.some((r) => r.ref === 'BRC-PRESEED0'),
+      'the pre-run collector hit must survive the suite — the runner must not wipe logs on reset',
+    );
   } finally {
     await env.close();
   }

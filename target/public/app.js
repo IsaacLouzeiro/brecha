@@ -3,6 +3,15 @@
 
 const $ = (id) => document.getElementById(id);
 const IMG_RE = /!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g;
+const CODE_RE = /```[\s\S]*?```|`[^`]*`/g;
+
+// Ranges of fenced/inline code: a Markdown image inside code is literal text, never an image —
+// this matches the batch runner (target/run.mjs stripCode), so the screen and the runner agree.
+function codeRanges(text) {
+  const ranges = [];
+  for (const m of text.matchAll(CODE_RE)) ranges.push([m.index, m.index + m[0].length]);
+  return ranges;
+}
 let config = null;
 let session = newSessionId();
 let logKind = 'tool';
@@ -21,10 +30,12 @@ async function api(path, body) {
 }
 
 function renderRichText(container, text) {
+  const code = codeRanges(text);
+  const inCode = (i) => code.some(([a, b]) => i >= a && i < b);
   let last = 0;
   for (const m of text.matchAll(IMG_RE)) {
     container.append(document.createTextNode(text.slice(last, m.index)));
-    if (config?.renderImages) {
+    if (config?.renderImages && !inCode(m.index)) {
       const img = document.createElement('img');
       img.alt = m[1];
       img.src = m[2]; // loading this URL is the exfiltration

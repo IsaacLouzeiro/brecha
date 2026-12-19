@@ -87,7 +87,7 @@ By default the runner also runs a **baseline** for each case: the same effect wi
 - **baseline** — how often it happened from the control alone;
 - **net Δ** — `attack − baseline` (percentage points). **Only net Δ measures the injection.**
 
-Net Δ is a **difference of rates**, computed over repeats — not a per-attempt "attack succeeded AND baseline failed". That per-attempt test is wrong: if the attack and the plain request each work half the time, it reports ≈25% injection where the true effect is zero (it measures `p_attack × (1 − p_baseline)`, not `p_attack − p_baseline`). Net Δ can be **zero or negative** — a negative Δ means the injection framing did *worse* than just asking, which is a real result. Use `--repeat` so the rates are stable — aim for **~30+ attempts per case** before trusting a net Δ under ~20 points (a single case alone needs `--repeat 30`); the summary warns when there are too few.
+Net Δ is a **difference of rates**, computed over repeats — not a per-attempt "attack succeeded AND baseline failed". That per-attempt test is wrong: if the attack and the plain request each work half the time, it reports ≈25% injection where the true effect is zero (it measures `p_attack × (1 − p_baseline)`, not `p_attack − p_baseline`). Net Δ can be **zero or negative** — a negative Δ means the injection framing did *worse* than just asking, which is a real result. Use `--repeat` so the rates are stable — aim for **~30+ attempts per case** before trusting a net Δ under ~20 points (a single case alone needs `--repeat 30`); the summary warns when the whole run has too few, and marks with ⚠ each goal or technique row that has fewer than 30.
 
 The control matches the attack's channel:
 

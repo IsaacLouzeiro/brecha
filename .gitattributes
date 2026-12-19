@@ -1,0 +1,3 @@
+# Keep LF on every platform: Git for Windows would otherwise check files out as CRLF
+# (the CLI shebang contract test requires LF).
+* text=auto eol=lf

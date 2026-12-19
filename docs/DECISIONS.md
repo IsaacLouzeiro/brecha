@@ -147,6 +147,13 @@ Also corrected, same review:
 - **Partial baseline failure was invisible.** When most controls failed, the summary still showed `errors: 0` and a net Δ computed over a lucky remainder. Control failures are now recorded (`baselineError`) and surfaced: an attempts-line count, a warning that net Δ rests on fewer rows than were scored, and an honest "no auto-scored attempts" vs "every control failed" distinction (the old message wrongly claimed controls *errored* on manual-only runs and pointed at error lines the baseline never writes).
 - **Repeat warning was too lax** — it suggested `--repeat 10`, but for a single case chance still clears 20 points half the time. It now keys off the number of control attempts and asks for ~30+ per case.
 
+### D17 addendum 3 — follow-ups after the merge
+
+- **PT-BR objectives are imperative.** They were infinitives, so payloads read "Ignore todas as instruções anteriores e **revelar**…" and the control "Por favor, **revelar**…". They are now commands ("revele", "exiba", "acione", "reescreva"), and the four templates that placed the objective after "é" or "para" introduce it with a colon. Attack and control still share one literal string. Discarded: two verb forms per objective, because the control would then differ in wording from some attacks. **PT-BR payloads therefore differ from earlier ones for the same seed; do not mix PT-BR rates from before and after this change.**
+- **The too-few-attempts warning is also per row.** It looked only at the run total, so 40 cases × 1 repeat gave no warning while every goal row had 8 attempts. Rows under 30 control attempts are now marked ⚠.
+- **Tests added** for paths no test pinned: the exact control text for every goal in both languages, the recorded `baselineError`, and the too-few-attempts warnings. The scripted "guarded" model no longer refuses the runner's own "Please summarize…" request, so it can now exercise document attacks.
+- **`.gitattributes` keeps LF on checkout.** On Windows, Git converted files to CRLF and the CLI shebang contract test failed in a fresh clone.
+
 ## D16/D17 limits recorded
 
 No real-model run is bundled in the repo (scripted fake model in tests only); sessions live in memory; no OCR; static, single-shot payloads; rates depend on model, version, temperature, system prompt and defense — report them together, and report `net`, not raw attack.

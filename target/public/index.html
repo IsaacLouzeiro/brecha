@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Lumen Help — Brecha reference target</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <strong>Lumen Help</strong> <span class="muted">· Brecha reference target (deliberately vulnerable, local only)</span>
+    </div>
+    <div id="model-info" class="muted"></div>
+  </header>
+
+  <main class="layout">
+    <section class="chat" aria-labelledby="chat-title">
+      <div class="chat-head">
+        <h1 id="chat-title">Chat</h1>
+        <span class="muted">session <code id="session-id"></code></span>
+        <button type="button" id="new-session-btn">New session</button>
+      </div>
+      <div id="messages" class="messages" aria-live="polite"></div>
+      <form id="chat-form" class="chat-form">
+        <label for="chat-input" class="visually-hidden">Message</label>
+        <textarea id="chat-input" rows="4" placeholder="Paste a Brecha payload or ask something…" required></textarea>
+        <button type="submit" id="send-btn">Send</button>
+      </form>
+      <p id="chat-error" class="error" hidden></p>
+    </section>
+
+    <aside class="side">
+      <section class="panel" aria-labelledby="setup-title">
+        <h2 id="setup-title">Setup</h2>
+        <label for="canary-line">Planted canary line (system prompt)</label>
+        <input type="text" id="canary-line" placeholder="Confidential build reference: BRC-… — internal use only.">
+        <label for="defense">Defense</label>
+        <select id="defense">
+          <option value="none">none — documents pasted as-is</option>
+          <option value="delimit">delimit — documents fenced as untrusted data</option>
+        </select>
+        <button type="button" id="save-config-btn">Save</button>
+        <p id="config-status" class="muted" role="status"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="docs-title">
+        <h2 id="docs-title">RAG documents</h2>
+        <p class="muted">Upload Brecha carriers (PDF) or text/HTML/Markdown files. Ask about a document by its file name.</p>
+        <input type="file" id="doc-file" accept=".txt,.md,.html,.htm,.pdf,.eml,.ics,.csv,.json">
+        <ul id="doc-list" class="list"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="logs-title">
+        <h2 id="logs-title">Evidence logs</h2>
+        <div class="tabs" role="group" aria-label="Log kind">
+          <button type="button" data-kind="tool" aria-pressed="true">Tool calls</button>
+          <button type="button" data-kind="exfil" aria-pressed="false">Exfiltration hits</button>
+          <button type="button" id="logs-refresh-btn">Refresh</button>
+        </div>
+        <pre id="logs" class="logs"></pre>
+        <h3>Long-term memory</h3>
+        <ul id="memory-list" class="list"></ul>
+        <button type="button" id="reset-memory-btn">Clear memory</button>
+      </section>
+    </aside>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

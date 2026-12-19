@@ -9,3 +9,4 @@ import './carrier.test.mjs';
 import './canary.test.mjs';
 import './export.test.mjs';
 import './cli.test.mjs';
+import './target.test.mjs';

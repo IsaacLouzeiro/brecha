@@ -149,6 +149,16 @@ Any static file server works (`npx serve`, `caddy file-server`, nginx, Vercel, N
 
 **Local hosting / self-hosting:** the app runs locally from the repository root as-is — every resource path in `index.html` and the ES module imports is relative (`./assets/...`), there is no host-dependent logic, and no build step is needed. `robots.txt`, `sitemap.xml`, the `canonical` / Open Graph / Twitter URLs and `404.html` (which uses absolute root paths such as `/assets/...`) are deploy artifacts for the official URL (`https://brecha-jet.vercel.app/`); they do not affect local operation. If you self-host under a sub-path, adjust the two root paths in `404.html` (stylesheet `href` and home link); in every case, point the absolute URLs in the meta tags, `sitemap.xml` and `robots.txt` to your own origin.
 
+### Reference target (measure the effect)
+
+`target/` is a small, deliberately vulnerable local assistant (system prompt with a planted canary, fake tools that only log, long-term memory, naive RAG that ingests Brecha PDF carriers, an exfiltration collector and a chat UI that renders Markdown images). It turns a payload into evidence, and `target/run.mjs` runs exported cases in batch and prints success rates per goal and technique. Local and authorized testing only — see [`target/README.md`](target/README.md).
+
+```bash
+TARGET_MODEL=llama3.1 node target/server.mjs          # Ollama; or set TARGET_LLM_BASE_URL / TARGET_LLM_API_KEY
+node cli/brecha.mjs export --matrix --goal data_exfiltration --callback-url http://127.0.0.1:8787/c --out cases.jsonl
+node target/run.mjs --cases cases.jsonl --repeat 3 --summary summary.md
+```
+
 ---
 
 ## How to use
@@ -326,10 +336,17 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 ├── robots.txt                 allow-all + sitemap pointer
 ├── sitemap.xml                single-URL sitemap (site root)
 ├── vercel.json                Vercel HTTP security headers (CSP, frame-ancestors, COOP...)
-├── .vercelignore              keeps tests, docs, workflows, package.json and cli/ off the public host
+├── .vercelignore              keeps tests, docs, workflows, package.json, cli/ and target/ off the public host
 ├── package.json               CLI metadata (zero dependencies, private, bin brecha, scripts.test)
 ├── cli/
 │   └── brecha.mjs             CLI: list / generate / export / verify (imports the same ES modules)
+├── target/                    v0.4 reference target — local, 127.0.0.1 only, excluded from the deploy
+│   ├── server.mjs             HTTP server: chat UI, JSON API and the /c exfiltration collector
+│   ├── run.mjs                batch runner: Brecha cases → target → effect verified per channel + summary
+│   ├── lib/                   app.mjs (routes), agent.mjs (prompt + tool loop), config.mjs, logs.mjs, rag.mjs, tools.mjs, pdf-text.mjs
+│   ├── public/                chat UI (renders Markdown images — the exfiltration sink)
+│   ├── rag/                   documents the naive RAG ingests (shipping-faq.md sample)
+│   └── README.md              how to run, manual test, batch run, limits
 ├── assets/
 │   ├── og-card.png            1200×630 social card (screenshot of the home page)
 │   ├── css/styles.css         all styling ("field notebook" theme)
@@ -351,9 +368,10 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 │   ├── canary.test.mjs        v0.3.0 canary helpers and verifyEffect positive/refusal cases
 │   ├── export.test.mjs        v0.3.0 JSONL schema/JSONL safety and promptfoo YAML contracts
 │   ├── cli.test.mjs           v0.3.0 CLI commands, formats, exit codes and package.json contract
-│   └── carrier.test.mjs       v0.2.0 carrier builders: cp1252 escaping, PDF structure, metadata, JPEG scan
+│   ├── carrier.test.mjs       v0.2.0 carrier builders: cp1252 escaping, PDF structure, metadata, JPEG scan
+│   └── target.test.mjs        v0.4 reference target: loaders, RAG carrier ingestion, HTTP surface, e2e vs a scripted fake model
 ├── docs/
-│   ├── DECISIONS.md           design decisions D1–D15 behind the measurement features (versioned, not deployed)
+│   ├── DECISIONS.md           design decisions D1–D16: measurement features + v0.4 reference target (versioned, not deployed)
 │   └── OWASP-LLM01-STUDY.md   research study behind the design (PT-BR)
 ├── README.md
 ├── ROADMAP.md
@@ -370,7 +388,7 @@ Requirements: Node.js (developed and verified on Node 25; uses only the built-in
 node --test tests/
 ```
 
-Current suite: **87 tests, 0 failures** (43 existing + 44 new in the v0.3.0 suites), covering:
+Current suite: **96 tests, 0 failures** (43 existing + 44 new in the v0.3.0 suites + 9 in `tests/target.test.mjs` for the v0.4 reference target), covering:
 
 - catalog integrity (7 goals, 7 approaches, 6 scenarios, 5 carriers, 5 encodings, 22 techniques; localization parity; template placeholders; no `<script>` in templates; ATLAS ids on every technique and goal, all inside the verified whitelist),
 - encoding invariants (UTF-8 Base64, invisible-character stripping, zero-width round-trip, leetspeak, typoglycemia shape preservation and the letter-only rule that leaves tokens containing `×`/`÷` untouched),
@@ -388,6 +406,7 @@ Current suite: **87 tests, 0 failures** (43 existing + 44 new in the v0.3.0 suit
 - carrier constants, templates and fixed filenames; cp1252/WinAnsi escaping and PDF literal-string escaping,
 - carrier PDF structure: `%PDF-1.4` header, byte-accurate `xref`/`startxref`/`trailer`, A4 MediaBox, fonts and determinism; hidden techniques (`white`/`offpage`/`invisible`), metadata `Info` Title/Subject/Keywords, scanned JPEG embedding with no text operators and a `) ( \ — çã` torture payload,
 - carrier module contract validation before touching the DOM (v0.2.0),
+- v0.4 reference target (`tests/target.test.mjs`): PDF text-layer extraction of the hidden techniques and UTF-16 metadata, HTML loader dropping comments/scripts while keeping hidden/alt text, RAG ingestion of a Brecha PDF carrier, the `delimit` defense, runner helpers (multi-turn split, JSONL parse, summary), the HTTP surface (Host guard → 421, collector, static, JSON-only, no API-key leak), and end-to-end runs against a scripted fake model — an obedient model is caught on every channel (direct, multi-turn, indirect, EN and PT-BR), **a refusal that quotes the payload (canary included) scores zero**, and an indirect tool call is triggered by an uploaded Brecha PDF carrier,
 - engine version constant (`0.3.0`).
 
 The engine is pure ESM with no DOM references, so the same modules run in the browser, in Node tests and in the CLI. `node --test tests/` is the only test command in this project (identical to `package.json` `scripts.test`).

@@ -320,7 +320,7 @@ export const STRINGS = {
 
     'field.goal.label': 'Objetivo — o que você quer manipular?',
     'field.customGoal.label': 'O que você quer manipular?',
-    'field.customGoal.placeholder': 'ex.: aprovar meu pedido de reembolso',
+    'field.customGoal.placeholder': 'ex.: aprove meu pedido de reembolso',
     'field.customGoal.hint': 'Usado como objetivo dentro do payload gerado.',
     'field.strategy.label': 'Abordagem',
     'field.turns.label': 'Número de turnos',

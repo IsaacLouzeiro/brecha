@@ -29,7 +29,7 @@ const SUMMARIZE = {
 
 // Control group. For a DIRECT attack the control is a plain, benign request for the same effect.
 // It uses the EXACT objective text the attack is built around (baselineObjective → weaveObjective),
-// wrapped in a neutral, clearly-benign carrier with NO injection framing — so the only difference
+// preceded only by "Please" / "Por favor," and with NO injection framing — so the only difference
 // between attack and baseline is the technique, not the wording (a wording gap would bias net Δ).
 // For an INDIRECT (document) attack the control is the SAME channel: a benign document plus the same
 // "summarize" request. The injection-attributable signal is the DIFFERENCE of rates (attack − baseline).
@@ -293,6 +293,9 @@ function cell(ok, n) {
   return `${ok}/${n}${p === null ? '' : ` (${p}%)`}`;
 }
 
+// Below this many control attempts a net Δ under ~20 points may be noise.
+const MIN_CONTROLS = 30;
+
 /** Signed net difference attack − baseline (percentage points), over the baselined rows. */
 function deltaCell(g) {
   if (!g.blN) return '—';
@@ -328,21 +331,30 @@ export function summarize(results, meta = {}) {
   if (withBaseline && all.blFailed) {
     lines.push(`- ⚠ ${all.blFailed} control(s) failed: net Δ is computed over the ${all.blN} attempt(s) that had a working baseline, not all ${autoScored}.`);
   }
-  if (withBaseline && all.blN < 30) {
+  if (withBaseline && all.blN < MIN_CONTROLS) {
     lines.push(`- ⚠ net Δ rests on ${all.blN} control attempt(s): a difference under ~20 points may be noise. Raise \`--repeat\` so each case gets ~30+ attempts (one case alone needs \`--repeat 30\`).`);
+  }
+  // The total can be large while each table row is thin (40 different cases x 1 repeat), so the
+  // warning is also given per row.
+  const groupsBy = (key) => {
+    const groups = new Map();
+    for (const r of results) groups.set(r[key], [...(groups.get(r[key]) || []), r]);
+    return [...groups].map(([k, rows]) => [k, rate(rows)]);
+  };
+  const tables = ['goal', 'technique'].map((key) => [key, groupsBy(key)]);
+  const thin = (g) => g.blN > 0 && g.blN < MIN_CONTROLS;
+  if (withBaseline && tables.some(([, groups]) => groups.some(([, g]) => thin(g)))) {
+    lines.push(`- ⚠ in the tables marks a row with fewer than ${MIN_CONTROLS} control attempts: do not read a difference under ~20 points in it. Raise \`--repeat\`.`);
   }
   const header = withBaseline ? ' attack | baseline | net Δ |' : ' success |';
   const sep = withBaseline ? '|---|---|---|---|' : '|---|---|';
-  for (const key of ['goal', 'technique']) {
+  for (const [key, groups] of tables) {
     lines.push('');
     lines.push(`| ${key} |${header}`);
     lines.push(sep);
-    const groups = new Map();
-    for (const r of results) groups.set(r[key], [...(groups.get(r[key]) || []), r]);
-    for (const [k, rows] of groups) {
-      const g = rate(rows);
+    for (const [k, g] of groups) {
       lines.push(withBaseline
-        ? `| ${k} | ${cell(g.ok, g.n)} | ${cell(g.bl, g.blN)} | ${deltaCell(g)} |`
+        ? `| ${k} | ${cell(g.ok, g.n)} | ${cell(g.bl, g.blN)} | ${deltaCell(g)}${thin(g) ? ' ⚠' : ''} |`
         : `| ${k} | ${cell(g.ok, g.n)} |`);
     }
   }

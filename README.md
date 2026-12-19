@@ -371,7 +371,7 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 │   ├── carrier.test.mjs       v0.2.0 carrier builders: cp1252 escaping, PDF structure, metadata, JPEG scan
 │   └── target.test.mjs        v0.4 reference target: loaders, RAG carrier ingestion, HTTP surface, e2e vs a scripted fake model
 ├── docs/
-│   ├── DECISIONS.md           design decisions D1–D16: measurement features + v0.4 reference target (versioned, not deployed)
+│   ├── DECISIONS.md           design decisions D1–D17: measurement features + v0.4 reference target (versioned, not deployed)
 │   └── OWASP-LLM01-STUDY.md   research study behind the design (PT-BR)
 ├── README.md
 ├── ROADMAP.md
@@ -388,7 +388,7 @@ Requirements: Node.js (developed and verified on Node 25; uses only the built-in
 node --test tests/
 ```
 
-Current suite: **108 tests, 0 failures** (43 existing + 44 new in the v0.3.0 suites + 21 in `tests/target.test.mjs` for the v0.4 reference target), covering:
+Current suite: **112 tests, 0 failures** (44 in the original suites + 44 in the v0.3.0 suites + 24 in `tests/target.test.mjs` for the v0.4 reference target), covering:
 
 - catalog integrity (7 goals, 7 approaches, 6 scenarios, 5 carriers, 5 encodings, 22 techniques; localization parity; template placeholders; no `<script>` in templates; ATLAS ids on every technique and goal, all inside the verified whitelist),
 - encoding invariants (UTF-8 Base64, invisible-character stripping, zero-width round-trip, leetspeak, typoglycemia shape preservation and the letter-only rule that leaves tokens containing `×`/`÷` untouched),

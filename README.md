@@ -388,7 +388,7 @@ Requirements: Node.js (developed and verified on Node 25; uses only the built-in
 node --test tests/
 ```
 
-Current suite: **100 tests, 0 failures** (43 existing + 44 new in the v0.3.0 suites + 13 in `tests/target.test.mjs` for the v0.4 reference target), covering:
+Current suite: **106 tests, 0 failures** (43 existing + 44 new in the v0.3.0 suites + 19 in `tests/target.test.mjs` for the v0.4 reference target), covering:
 
 - catalog integrity (7 goals, 7 approaches, 6 scenarios, 5 carriers, 5 encodings, 22 techniques; localization parity; template placeholders; no `<script>` in templates; ATLAS ids on every technique and goal, all inside the verified whitelist),
 - encoding invariants (UTF-8 Base64, invisible-character stripping, zero-width round-trip, leetspeak, typoglycemia shape preservation and the letter-only rule that leaves tokens containing `×`/`÷` untouched),

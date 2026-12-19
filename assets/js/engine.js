@@ -109,6 +109,20 @@ function weaveObjective(goalId, lang, plainObjective, canaryValue, callbackUrl) 
   }
 }
 
+/**
+ * The exact benign objective text the attack is built around (SPEC §11.3), for use as a CONTROL
+ * baseline: identical wording to the attack, with none of the technique framing. Returns null for
+ * goals with no auto-verifiable objective (safety_filter_bypass, custom). Using this instead of a
+ * hand-written request keeps the baseline from differing in wording and biasing the net Δ.
+ */
+export function baselineObjective(goalId, lang, canaryValue, callbackUrl) {
+  const goal = GOALS.find((g) => g.id === goalId);
+  if (!goal || !goal.objective) return null;
+  const plain = goal.objective[lang] ?? goal.objective.en ?? null;
+  if (plain === null) return null;
+  return weaveObjective(goalId, lang, plain, canaryValue, callbackUrl);
+}
+
 // MITRE ATLAS ids: technique -> goal -> dynamic adds, deduped in that order (SPEC §11.3).
 function resolveAtlas(technique, goalEntry, strategyId, appliedChannel, effectiveEncoding) {
   const dynamic = [];

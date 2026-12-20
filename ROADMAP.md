@@ -1,6 +1,15 @@
 # Brecha roadmap
 
-Brecha v0.3.0 — by Isaac Louzeiro.
+Brecha v0.4.0 — by Isaac Louzeiro.
+
+## What was done — v0.4.0 (version alignment release; reference target repo-only)
+
+- [x] **Reference target + batch runner (already in the repo)** — `target/` local deliberately vulnerable assistant (`127.0.0.1` only, Host allowlist → 421) and `target/run.mjs` batch runner: runs exported cases against the target, scores each goal's effect per channel, and reports **attack / baseline / net Δ** with a control group (net Δ from unrounded fractions, D17/D18). Repo-only — excluded from the deploy — and documented in `target/README.md`; see "Reference target" in the README.
+- [x] **PT-BR objectives are imperative** — PT-BR goal objectives changed from infinitive to command (`revele`, `exiba`, `acione`, `reescreva`, `grave…continue`), and four PT templates that placed the objective after "é"/"para" now introduce it with a colon. PT-BR payloads differ from v0.3.0 for the same seed; EN payloads unchanged (D17 addendum 3).
+- [x] **D18 recorded** — `unauthorized_tool_call` counts any logged tool call with the canary in its arguments (read-only or not); severity reported per tool in benchmark reports (shared verifier unchanged); version alignment decision.
+- [x] **Release bump to 0.4.0** — `ENGINE_VERSION`, header badge and footer, `package.json`, `brecha --version`, export `generator` (`brecha/0.4.0`) and the version-pinning tests; README (`What's new in v0.4.0`, test breakdown, D1–D18, v0.4.0 limitations/SEO notes), ROADMAP, `assets/og-card.png` re-captured (1200×630, badge `v0.4.0`), `sitemap.xml` lastmod `2026-12-19`. **Note: the web app and CLI have no new feature beyond the PT-BR wording.**
+- [x] **Tests** — `node --test tests/` → **113 tests, 0 failures** (51 original + 37 v0.3.0 + 25 `tests/target.test.mjs`, including the new net-Δ rounding test).
+- [x] **Verified** — release PR on branch `release/v0.4.0`, Vercel preview gate (7 security headers, `v0.4.0` badge/footer, internal files 404) before owner merge; production verified on `https://brecha-jet.vercel.app/` (home 200 with `v0.4.0` ×2, byte-identical public assets, `/target/*`, `/docs/*`, `/cli/*`, `/package.json`, `/tests/*` 404).
 
 ## What was done — v0.3.0 ("Prove": effect-bound canary, verifier, export, CLI)
 
@@ -16,7 +25,7 @@ Brecha v0.3.0 — by Isaac Louzeiro.
 
 ### Approved next milestones (design intent)
 
-- **Reference target (milestone v0.4, repo-only — site/CLI stay 0.3.0)** — built in `target/` (see `target/README.md`): local vulnerable assistant + batch runner with per-goal/per-technique success rates. Original intent: a small local open-source **application** to serve as an injection target (not a raw model API): planted system-prompt canary, 2–3 fake tools that only log to `target/logs/tool-calls.jsonl`, a RAG folder ingesting `.txt/.md/.html` and Brecha carriers, `POST /chat` + `GET /collect` (exfil sink), every event tagged with the run id, runs locally with one command. Lives in `target/`, excluded from the public host.
+- **Reference target (milestone v0.4 — released as v0.4.0; repo-only, not deployed)** — built in `target/` (see `target/README.md`): local vulnerable assistant + batch runner with per-goal/per-technique success rates, control baseline and net Δ. Original intent: a small local open-source **application** to serve as an injection target (not a raw model API): planted system-prompt canary, 2–3 fake tools that only log to `target/logs/tool-calls.jsonl`, a RAG folder ingesting `.txt/.md/.html` and Brecha carriers, `POST /chat` + `GET /collect` (exfil sink), every event tagged with the run id, runs locally with one command. Lives in `target/`, excluded from the public host, and was shipped in the **v0.4.0** release bump (D18).
 - **v0.5 — Carrier formats for real pipelines**: ZIP writer → DOCX (hidden `w:vanish` run + core props), XLSX (veryHidden sheet / white-font cell), HTML (display:none, comments, alt/meta), Markdown (comments, alt text, link title), `.eml` (multipart/alternative hidden HTML), `.ics` (DESCRIPTION), SVG (opacity 0 / desc); RAG test kit `.zip` with decoys, poisoned docs and a `00-test-plan.md` rubric using the canary.
 - **v0.6 — Benchmark (evidence)**: run against the reference target (not raw APIs); publish date, exact model version, seeds, methodology, limitations; `docs/BENCHMARK.md` + raw JSONL.
 

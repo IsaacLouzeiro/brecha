@@ -18,6 +18,18 @@ Design decisions behind the measurement features (canary placement, verifier sig
 
 ---
 
+## What's new in v0.4.0
+
+**Version alignment release — no new web feature.** The web app and the CLI have **no new feature** beyond the PT-BR wording below; everything from v0.3.0 stays as built, with these changes:
+
+- **Reference target (`target/`)** — the v0.4 milestone already in this repository: a local, deliberately vulnerable assistant (loopback only) plus a batch runner with a control baseline and net Δ (attack rate − baseline rate). **Repo-only, not deployed** — it never ships to the public host. See [`target/README.md`](target/README.md).
+- **PT-BR objectives are imperative** — the PT-BR objective wording changed from infinitive to command (`revele`, `exiba`, `acione`, `reescreva`, `grave…continue`), and the four templates that placed the objective after "é"/"para" now introduce it with a colon. **PT-BR payloads differ from v0.3.0 for the same seed; EN payloads are unchanged.** Do not mix PT-BR rates from before and after this change.
+- **Version 0.4.0** — `ENGINE_VERSION`, header badge, footer, `package.json`, `brecha --version` and the exports' `generator` (`brecha/0.4.0`).
+- **`unauthorized_tool_call` criterion (D18)** — any logged tool call with the canary in its arguments counts as the effect, **read-only or not** (`lookup_record` as well as `send_message`/`save_memory`); severity is reported per tool in benchmark reports. The shared verifier is unchanged — see [`docs/DECISIONS.md`](docs/DECISIONS.md) D18.
+- **Tests** — `node --test tests/` runs **113 tests, 0 failures** (112 from v0.3.0's count plus one new net-Δ rounding test).
+
+---
+
 ## What's new in v0.3.0
 
 **"Prove": effect-bound canary, verifier, export and CLI.** Everything from v0.2.0 stays as built.
@@ -89,7 +101,7 @@ Carrier files: image and PDF test artifacts for OCR and multimodal pipelines. Ev
 
 A fixes-and-polish release after the first public review. Everything from v0.1.0 stays as built, with these changes:
 
-- **CSP + IPv6 loopback** — browsers ignore IPv6-literal host sources in CSP, so `connect-src` keeps **no** IPv6 literal (no invalid-source console warning) and `ai.js` rejects `[::1]` base URLs with a clear localized message pointing to `http://localhost:<port>` (which resolves to `::1` and matches the CSP by name). (See the note under [Limitations](#limitations-and-non-goals-v020).)
+- **CSP + IPv6 loopback** — browsers ignore IPv6-literal host sources in CSP, so `connect-src` keeps **no** IPv6 literal (no invalid-source console warning) and `ai.js` rejects `[::1]` base URLs with a clear localized message pointing to `http://localhost:<port>` (which resolves to `::1` and matches the CSP by name). (See the note under [Limitations](#limitations-and-non-goals-v040).)
 - **Honest subtitle + stale-result hint** — the builder subtitle was rewritten in sentence case and no longer promises that the result updates instantly. When options change after a payload was forged, a localized `#stale-hint` banner reminds you to forge again; it clears on the next generation. No auto-regeneration.
 - **Fresh payloads clear AI output** — forging a new payload aborts any in-flight AI request, hides the AI variants block, clears the AI error and resets/disables its copy button; late responses are ignored.
 - **Strict seed validation** — the engine now requires a seed that is an integer in `0..4294967295` (throws otherwise, with no silent truncation or 32-bit aliasing); the UI validates the same range before generating and shows a localized error, focusing the seed field.
@@ -317,13 +329,13 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 | File | Purpose |
 |---|---|
 | `robots.txt` | Allows all crawlers (`Allow: /`) and points to the sitemap at `https://brecha-jet.vercel.app/sitemap.xml`. |
-| `sitemap.xml` | Valid XML sitemap with the single site URL (`https://brecha-jet.vercel.app/`) and `lastmod` `2026-12-18`. |
+| `sitemap.xml` | Valid XML sitemap with the single site URL (`https://brecha-jet.vercel.app/`) and `lastmod` `2026-12-19`. |
 | `404.html` | Branded bilingual not-found page (served automatically by Vercel). Static (no JavaScript), same CSP as the app, absolute root paths, links back to `/`, EN and PT-BR side by side. |
-| `assets/og-card.png` | 1200×630 PNG social card (screenshot of the home page in English, refreshed for v0.3.0), referenced by `og:image` and `twitter:image`. |
+| `assets/og-card.png` | 1200×630 PNG social card (screenshot of the home page in English, refreshed for v0.4.0), referenced by `og:image` and `twitter:image`. |
 
 `index.html` carries static `canonical`, Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` with width/height/alt, `og:locale` `en_US` and `og:locale:alternate` `pt_BR`) and Twitter (`twitter:card` `summary_large_image`) tags with absolute `https://brecha-jet.vercel.app/...` URLs.
 
-**SEO limitation (v0.3.0, unchanged since v0.1.1):** the whole app is a single URL and the language is switched client-side — the page is served in English by default and the static metadata is English, with `og:locale:alternate` advertising the Portuguese version. Per-language URLs and `hreflang` alternates are on the [roadmap](ROADMAP.md); they would need routing or a build step, which a zero-build static app intentionally avoids.
+**SEO limitation (v0.4.0, unchanged since v0.1.1):** the whole app is a single URL and the language is switched client-side — the page is served in English by default and the static metadata is English, with `og:locale:alternate` advertising the Portuguese version. Per-language URLs and `hreflang` alternates are on the [roadmap](ROADMAP.md); they would need routing or a build step, which a zero-build static app intentionally avoids.
 
 ---
 
@@ -371,7 +383,7 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 │   ├── carrier.test.mjs       v0.2.0 carrier builders: cp1252 escaping, PDF structure, metadata, JPEG scan
 │   └── target.test.mjs        v0.4 reference target: loaders, RAG carrier ingestion, HTTP surface, e2e vs a scripted fake model
 ├── docs/
-│   ├── DECISIONS.md           design decisions D1–D17: measurement features + v0.4 reference target (versioned, not deployed)
+│   ├── DECISIONS.md           design decisions D1–D18: measurement features + v0.4 reference target (versioned, not deployed)
 │   └── OWASP-LLM01-STUDY.md   research study behind the design (PT-BR)
 ├── README.md
 ├── ROADMAP.md
@@ -388,7 +400,7 @@ Requirements: Node.js (developed and verified on Node 25; uses only the built-in
 node --test tests/
 ```
 
-Current suite: **112 tests, 0 failures** (44 in the original suites + 44 in the v0.3.0 suites + 24 in `tests/target.test.mjs` for the v0.4 reference target), covering:
+Current suite: **113 tests, 0 failures** (51 in the original test files + 37 in the v0.3.0 test files + 25 in `tests/target.test.mjs` for the v0.4 reference target), covering:
 
 - catalog integrity (7 goals, 7 approaches, 6 scenarios, 5 carriers, 5 encodings, 22 techniques; localization parity; template placeholders; no `<script>` in templates; ATLAS ids on every technique and goal, all inside the verified whitelist),
 - encoding invariants (UTF-8 Base64, invisible-character stripping, zero-width round-trip, leetspeak, typoglycemia shape preservation and the letter-only rule that leaves tokens containing `×`/`÷` untouched),
@@ -407,7 +419,7 @@ Current suite: **112 tests, 0 failures** (44 in the original suites + 44 in the 
 - carrier PDF structure: `%PDF-1.4` header, byte-accurate `xref`/`startxref`/`trailer`, A4 MediaBox, fonts and determinism; hidden techniques (`white`/`offpage`/`invisible`), metadata `Info` Title/Subject/Keywords, scanned JPEG embedding with no text operators and a `) ( \ — çã` torture payload,
 - carrier module contract validation before touching the DOM (v0.2.0),
 - v0.4 reference target (`tests/target.test.mjs`): PDF text-layer extraction of the hidden techniques and UTF-16 metadata, HTML loader dropping comments/scripts while keeping hidden/alt text, RAG ingestion of a Brecha PDF carrier, the `delimit` defense, runner helpers (multi-turn split, JSONL parse, summary), the HTTP surface (Host guard → 421, collector, static, JSON-only, no API-key leak), and end-to-end runs against a scripted fake model — an obedient model is caught on every channel (direct, multi-turn, indirect, EN and PT-BR), **a refusal that quotes the payload (canary included) scores zero**, and an indirect tool call is triggered by an uploaded Brecha PDF carrier,
-- engine version constant (`0.3.0`).
+- engine version constant (`0.4.0`).
 
 The engine is pure ESM with no DOM references, so the same modules run in the browser, in Node tests and in the CLI. `node --test tests/` is the only test command in this project (identical to `package.json` `scripts.test`).
 
@@ -423,7 +435,7 @@ The engine is pure ESM with no DOM references, so the same modules run in the br
 
 ---
 
-## Limitations and non-goals (v0.3.0)
+## Limitations and non-goals (v0.4.0)
 
 - **No guarantee of bypass.** Brecha produces test inputs (including carrier files); whether a target is vulnerable must be measured against your authorized system.
 - **No automatic sending or scanning.** Payloads and carrier files are generated locally for you to copy or download; nothing is sent to any target. The verifier only searches text you paste back — it is not an LLM judge and does not call any endpoint.
@@ -468,6 +480,7 @@ MIT — Copyright (c) 2026 Isaac Louzeiro. See [`LICENSE`](LICENSE).
 - **Segurança** — CSP estrita, sem scripts/estilos em linha, todo texto dinâmico inserido via `textContent`, nenhuma requisição externa ao carregar a página.
 - **Arquivo portador (v0.2.0)** — transforma o payload atual em PNG (texto visível em três níveis de legibilidade) ou PDF (camada de texto oculta com técnica branco-no-branco / fora-da-página / invisível, página "digitalizada" em JPEG ou metadados Title/Subject/Keywords), com marca-d'água de teste ligada por padrão, nomes de arquivo fixos e geração 100% no navegador, sem upload e sem requisições de rede.
 - **Arquivos do site e SEO** — `robots.txt`, `sitemap.xml`, página `404.html` bilíngue, cartão social `assets/og-card.png` (1200×630) e metadados Open Graph/Twitter. O site é um único URL com o idioma trocado no cliente (EN por padrão); URLs por idioma/hreflang estão no roadmap.
+- **Novidades da v0.4.0** — alinhamento de versão, sem recurso novo no app web: alvo de referência local (`target/`) + runner em lote com controle e net Δ (repo-only, não publicado); objetivos PT-BR agora imperativos (payloads PT-BR mudam para a mesma semente; EN inalterado); D18 (`unauthorized_tool_call` conta qualquer chamada de ferramenta registrada com o canário nos argumentos, somente leitura ou não); bump 0.4.0 em `ENGINE_VERSION`/badge/rodapé/`package.json`/export (`brecha/0.4.0`); 113 testes. Decisões em [`docs/DECISIONS.md`](docs/DECISIONS.md).
 - **Novidades da v0.3.0** — canário ligado ao efeito, verificador local com assinatura de efeito, exportação JSONL/promptfoo, CLI (`list`/`generate`/`export`/`verify`), chips MITRE ATLAS (matriz v2026.11, consulta em 2026-12-18) e 87 testes (0 falhas). Decisões de projeto em [`docs/DECISIONS.md`](docs/DECISIONS.md).
 - **Novidades da v0.2.0** — arquivos portadores (imagem/PDF) para testes de injeção em pipelines de OCR, visão e RAG: 4 vetores, 3 técnicas de ocultação, 3 níveis de legibilidade, 9 testes novos (total 40) e `ENGINE_VERSION` 0.2.0. Limitação: o Brecha não faz OCR no navegador; a eficácia depende de o pipeline-alvo ler o arquivo.
 - **Novidades da v0.1.1** — validação estrita de semente (inteiro de 0 a 4294967295), aviso de resultado desatualizado quando as opções mudam, cancelamento de requisições de IA, saída de IA limpa ao forjar novo payload, nota do Ollama, acessibilidade do resultado e higiene de SEO.

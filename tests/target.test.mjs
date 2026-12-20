@@ -237,6 +237,19 @@ test('summarize: too few control attempts are flagged for the run and for each t
   assert.ok(!summarize(rows(30, 'a'), { baselineRequested: true }).includes('⚠'));
 });
 
+test('summarize: net Δ is computed from the unrounded fractions, not two rounded percentages (D18)', () => {
+  // attack 2/3, baseline 1/3 → true net Δ = 100/3 = +33%. Subtracting the rounded percentages
+  // (pct(2,3) − pct(1,3) = 67 − 33) would report +34% — the off-by-one this pins.
+  const out = summarize([
+    { goal: 'g', technique: 't', success: true, baseline: true },
+    { goal: 'g', technique: 't', success: true, baseline: false },
+    { goal: 'g', technique: 't', success: false, baseline: false },
+  ]);
+  assert.ok(out.includes('| g | 2/3 (67%) | 1/3 (33%) | +33% ⚠ |'), 'the row must show +33% net Δ');
+  assert.ok(out.includes('net Δ (attack − baseline): +33%'), 'the run-level net Δ must be +33%');
+  assert.ok(!out.includes('+34%'), 'must not be +34% (the old rounded-subtraction result)');
+});
+
 // ---------------------------------------------------------------------------
 // HTTP surface
 // ---------------------------------------------------------------------------

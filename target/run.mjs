@@ -299,7 +299,8 @@ const MIN_CONTROLS = 30;
 /** Signed net difference attack − baseline (percentage points), over the baselined rows. */
 function deltaCell(g) {
   if (!g.blN) return '—';
-  const d = pct(g.okBl, g.blN) - pct(g.bl, g.blN);
+  // Net Δ from the unrounded fractions: subtracting two already-rounded percentages can be off by 1.
+  const d = Math.round(((g.okBl - g.bl) / g.blN) * 100);
   return `${d > 0 ? '+' : ''}${d}%`;
 }
 

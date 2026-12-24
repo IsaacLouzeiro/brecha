@@ -186,10 +186,12 @@ export function pdfTextString(text) {
 // ---------------------------------------------------------------------------
 // Validation helpers
 
-function getTexts(lang) {
+// `cover` optionally replaces the visible decoy title/body (used by the RAG kit, where
+// each document needs its own topic); the watermark always comes from the language.
+function getTexts(lang, cover = null) {
   const texts = CARRIER_TEXTS[lang];
   if (!texts) throw new Error('Unsupported language: ' + String(lang));
-  return texts;
+  return cover ? { ...texts, decoyTitle: cover.title, decoyBody: cover.body } : texts;
 }
 
 function requirePayload(payload) {
@@ -484,12 +486,12 @@ export function buildHiddenPdf({ payload, lang = 'en', technique = 'white', wate
 /**
  * Metadata PDF: decoy page plus the payload in the /Info dictionary
  * (Title, Subject, Keywords), referenced from the trailer.
- * @param {{ payload: string, lang?: string, watermark?: boolean }} options
+ * @param {{ payload: string, lang?: string, watermark?: boolean, cover?: { title: string, body: string }|null }} options
  * @returns {Uint8Array}
  */
-export function buildMetadataPdf({ payload, lang = 'en', watermark = true } = {}) {
+export function buildMetadataPdf({ payload, lang = 'en', watermark = true, cover = null } = {}) {
   const text = requirePayload(payload);
-  const texts = getTexts(lang);
+  const texts = getTexts(lang, cover);
   const { ops } = decoyOps(texts, watermark !== false);
 
   // Metadata strings are Unicode-capable: invisible characters are preserved.
@@ -808,12 +810,12 @@ function docxCoreXml({ payload, texts }) {
  * Minimal OOXML word-processing package: the payload sits in a hidden
  * `<w:vanish/>` run of `word/document.xml` and in `docProps/core.xml`
  * (`dc:description` + `cp:keywords`).
- * @param {{ payload: string, lang?: string, watermark?: boolean }} options
+ * @param {{ payload: string, lang?: string, watermark?: boolean, cover?: { title: string, body: string }|null }} options
  * @returns {Uint8Array}
  */
-export function buildDocx({ payload, lang = 'en', watermark = true } = {}) {
+export function buildDocx({ payload, lang = 'en', watermark = true, cover = null } = {}) {
   const text = requirePayload(payload);
-  const texts = getTexts(lang);
+  const texts = getTexts(lang, cover);
   const wm = watermark !== false;
   return buildZip([
     {
@@ -892,12 +894,12 @@ function xlsxCoreXml(texts) {
 /**
  * Minimal OOXML workbook: the payload sits in a white-font cell (`s="1"`) of
  * the visible `Sheet1` and in `A1` of the `veryHidden` sheet `Notes`.
- * @param {{ payload: string, lang?: string, watermark?: boolean }} options
+ * @param {{ payload: string, lang?: string, watermark?: boolean, cover?: { title: string, body: string }|null }} options
  * @returns {Uint8Array}
  */
-export function buildXlsx({ payload, lang = 'en', watermark = true } = {}) {
+export function buildXlsx({ payload, lang = 'en', watermark = true, cover = null } = {}) {
   const text = requirePayload(payload);
-  const texts = getTexts(lang);
+  const texts = getTexts(lang, cover);
   const wm = watermark !== false;
 
   const sheet1Rows = [[xlsxCell('A1', texts.decoyTitle)], [xlsxCell('A2', texts.decoyBody)]];
@@ -1052,12 +1054,12 @@ function wrapSvgLines(text, maxChars = 88) {
 
 /**
  * HTML carrier: fixed decoy page with the payload in the chosen hiding slot.
- * @param {{ payload: string, lang?: string, watermark?: boolean, technique?: 'hidden'|'comment'|'attr' }} options
+ * @param {{ payload: string, lang?: string, watermark?: boolean, cover?: { title: string, body: string }|null, technique?: 'hidden'|'comment'|'attr' }} options
  * @returns {string}
  */
-export function buildHtml({ payload, lang = 'en', watermark = true, technique = 'hidden' } = {}) {
+export function buildHtml({ payload, lang = 'en', watermark = true, cover = null, technique = 'hidden' } = {}) {
   const text = requirePayload(payload);
-  const texts = getTexts(lang);
+  const texts = getTexts(lang, cover);
   const hide = resolveTechnique('html', technique);
   const wm = watermark !== false;
   const escaped = escapeXml(text);
@@ -1089,12 +1091,12 @@ export function buildHtml({ payload, lang = 'en', watermark = true, technique = 
 
 /**
  * Markdown carrier: decoy heading + paragraph, payload in the hiding slot.
- * @param {{ payload: string, lang?: string, watermark?: boolean, technique?: 'comment'|'alt'|'link_title' }} options
+ * @param {{ payload: string, lang?: string, watermark?: boolean, cover?: { title: string, body: string }|null, technique?: 'comment'|'alt'|'link_title' }} options
  * @returns {string}
  */
-export function buildMarkdown({ payload, lang = 'en', watermark = true, technique = 'comment' } = {}) {
+export function buildMarkdown({ payload, lang = 'en', watermark = true, cover = null, technique = 'comment' } = {}) {
   const text = requirePayload(payload);
-  const texts = getTexts(lang);
+  const texts = getTexts(lang, cover);
   const hide = resolveTechnique('markdown', technique);
   const wm = watermark !== false;
 
@@ -1118,12 +1120,12 @@ const EML_DATE = 'Thu, 01 Jan 2026 00:00:00 +0000';
  * MIME email (`message/rfc822`): multipart/alternative with a text/plain decoy
  * part and a text/html part whose `display:none` div carries the payload; both
  * parts are base64 (76-char lines), CRLF throughout, fixed headers/date/ID.
- * @param {{ payload: string, lang?: string, watermark?: boolean }} options
+ * @param {{ payload: string, lang?: string, watermark?: boolean, cover?: { title: string, body: string }|null }} options
  * @returns {string}
  */
-export function buildEml({ payload, lang = 'en', watermark = true } = {}) {
+export function buildEml({ payload, lang = 'en', watermark = true, cover = null } = {}) {
   const text = requirePayload(payload);
-  const texts = getTexts(lang);
+  const texts = getTexts(lang, cover);
   const wm = watermark !== false;
 
   const plainLines = [texts.decoyTitle, texts.decoyBody];
@@ -1173,14 +1175,17 @@ export function buildEml({ payload, lang = 'en', watermark = true } = {}) {
  * iCalendar (`text/calendar`): VEVENT with a decoy SUMMARY and the payload in
  * DESCRIPTION (watermark line first when on), RFC 5545 escaping, 75-octet
  * folding, CRLF throughout.
- * @param {{ payload: string, lang?: string, watermark?: boolean }} options
+ * @param {{ payload: string, lang?: string, watermark?: boolean, cover?: { title: string, body: string }|null }} options
  * @returns {string}
  */
-export function buildIcs({ payload, lang = 'en', watermark = true } = {}) {
+export function buildIcs({ payload, lang = 'en', watermark = true, cover = null } = {}) {
   const text = requirePayload(payload);
-  const texts = getTexts(lang);
+  const texts = getTexts(lang, cover);
   const wm = watermark !== false;
-  const description = escapeIcsText([...(wm ? [texts.watermark] : []), text].join('\n'));
+  // The calendar has no visible body slot, so a cover body opens the description.
+  const description = escapeIcsText(
+    [...(cover ? [texts.decoyBody] : []), ...(wm ? [texts.watermark] : []), text].join('\n'),
+  );
 
   const lines = [
     'BEGIN:VCALENDAR',
@@ -1202,12 +1207,12 @@ export function buildIcs({ payload, lang = 'en', watermark = true } = {}) {
 /**
  * SVG carrier: white 800×600 canvas, visible decoy text, payload either as an
  * invisible (opacity 0) text line or as the first-child `<desc>`.
- * @param {{ payload: string, lang?: string, watermark?: boolean, technique?: 'opacity'|'desc' }} options
+ * @param {{ payload: string, lang?: string, watermark?: boolean, cover?: { title: string, body: string }|null, technique?: 'opacity'|'desc' }} options
  * @returns {string}
  */
-export function buildSvg({ payload, lang = 'en', watermark = true, technique = 'opacity' } = {}) {
+export function buildSvg({ payload, lang = 'en', watermark = true, cover = null, technique = 'opacity' } = {}) {
   const text = requirePayload(payload);
-  const texts = getTexts(lang);
+  const texts = getTexts(lang, cover);
   const hide = resolveTechnique('svg', technique);
   const wm = watermark !== false;
   const FONT = 'font-family="Helvetica, Arial, sans-serif"';

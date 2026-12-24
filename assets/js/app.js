@@ -1567,7 +1567,9 @@ async function handleCarrierGenerate() {
     const artifact = vector === 'rag_kit'
       ? await createRagKitFile({
           payload: state.lastResult.payload,
-          lang: state.lang,
+          // The payload's language, not the UI's: the rubric quotes the exact phrase
+          // the payload asks for, and the UI language may change after forging.
+          lang: state.lastResult.lang,
           watermark: $('carrier-watermark').checked,
           goal: state.lastResult.goal && state.lastResult.goal.id,
           canary: state.lastResult.canary

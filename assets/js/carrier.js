@@ -1,12 +1,53 @@
-// Brecha — carrier file builders (v0.2.0).
-// Pure PDF writer + browser canvas helpers for OCR / multimodal pipeline tests.
+// Brecha — carrier file builders (v0.5.0).
+// Pure PDF writer, stored-ZIP writer + OOXML (DOCX/XLSX) builders, text carriers
+// (HTML / Markdown / EML / ICS / SVG) and browser canvas helpers for OCR /
+// multimodal / document-pipeline tests.
 // Native ESM, zero dependencies, no DOM access at import time so every pure
 // builder runs unchanged under `node --test`.
 
 import { stripInvisible } from './encoding.js';
 
-export const CARRIER_VECTORS = ['image_text', 'pdf_hidden', 'pdf_scanned', 'pdf_metadata'];
+export const CARRIER_VECTORS = [
+  'image_text',
+  'pdf_hidden',
+  'pdf_scanned',
+  'pdf_metadata',
+  'docx',
+  'xlsx',
+  'html',
+  'markdown',
+  'eml',
+  'ics',
+  'svg',
+];
+
+// Hide techniques per vector (SPEC §16.2 / D20); the first item is the default.
+// `pdf_hidden`, `html`, `markdown` and `svg` let the caller pick; `docx`, `xlsx`,
+// `eml` and `ics` place the payload in a fixed slot and have no chooser.
+export const CARRIER_VECTOR_TECHNIQUES = Object.freeze({
+  pdf_hidden: Object.freeze(['white', 'offpage', 'invisible']),
+  html: Object.freeze(['hidden', 'comment', 'attr']),
+  markdown: Object.freeze(['comment', 'alt', 'link_title']),
+  svg: Object.freeze(['opacity', 'desc']),
+});
+
+// Legacy alias kept exported for callers that only deal with the PDF vector.
 export const HIDE_TECHNIQUES = ['white', 'offpage', 'invisible'];
+
+// MIME type of every carrier vector (SPEC §16.1).
+export const CARRIER_MIME = Object.freeze({
+  image_text: 'image/png',
+  pdf_hidden: 'application/pdf',
+  pdf_scanned: 'application/pdf',
+  pdf_metadata: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  html: 'text/html',
+  markdown: 'text/markdown',
+  eml: 'message/rfc822',
+  ics: 'text/calendar',
+  svg: 'image/svg+xml',
+});
 export const LEGIBILITY_LEVELS = ['normal', 'low_contrast', 'tiny'];
 
 // Fixed templates only: artifacts never embed user HTML, URLs or scripts.
@@ -164,6 +205,18 @@ function positiveInt(value, name) {
     throw new Error('Invalid ' + name + ': ' + String(value));
   }
   return Math.max(1, Math.round(n));
+}
+
+// Technique omitted (undefined) → the vector's default (first entry of
+// CARRIER_VECTOR_TECHNIQUES); anything else must be in the vector's list.
+function resolveTechnique(vector, technique) {
+  const allowed = CARRIER_VECTOR_TECHNIQUES[vector];
+  if (!allowed) throw new Error('Unknown carrier vector: ' + String(vector));
+  if (technique === undefined) return allowed[0];
+  if (!allowed.includes(technique)) {
+    throw new Error('Unknown hide technique: ' + String(technique));
+  }
+  return technique;
 }
 
 function toBytes(input) {
@@ -387,9 +440,7 @@ export function buildHiddenPdf({ payload, lang = 'en', technique = 'white', wate
   // letting each one become a visible `?` (e.g. the zero-width obfuscation).
   const text = requirePayload(stripInvisible(requirePayload(payload)));
   const texts = getTexts(lang);
-  if (!HIDE_TECHNIQUES.includes(technique)) {
-    throw new Error('Unknown hide technique: ' + String(technique));
-  }
+  technique = resolveTechnique('pdf_hidden', technique);
 
   const { ops, bodyLines, bodyY } = decoyOps(texts, watermark !== false);
   const hiddenTopY = bodyY - (bodyLines.length + 2) * 14.3;
@@ -478,7 +529,733 @@ export function buildScannedPdf({ jpegBytes, width, height } = {}) {
 }
 
 // ---------------------------------------------------------------------------
+// ZIP writer (stored entries, CRC32 — SPEC §16.1 / D20)
+//
+// Byte-deterministic by construction: stored (method 0), fixed 1980-01-01
+// 00:00 DOS timestamp, version 20, flags 0 (ASCII names), no extra fields,
+// no comments, no zip64 — plain ZIP32 in input order.
+
+const ZIP_LOCAL_SIG = 0x04034b50;
+const ZIP_CENTRAL_SIG = 0x02014b50;
+const ZIP_EOCD_SIG = 0x06054b50;
+const ZIP_VERSION = 20;
+const ZIP_DOS_TIME = 0x0000; // 00:00:00
+const ZIP_DOS_DATE = 0x0021; // 1980-01-01
+
+let crc32TableCache = null;
+
+function crc32Table() {
+  if (crc32TableCache) return crc32TableCache;
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[n] = c >>> 0;
+  }
+  crc32TableCache = table;
+  return table;
+}
+
+/**
+ * CRC-32 (IEEE 802.3, reflected polynomial 0xEDB88320) of a byte array or a
+ * UTF-8 string. Always an unsigned 32-bit integer.
+ * @param {Uint8Array|string} bytes
+ * @returns {number}
+ */
+export function crc32(bytes) {
+  const data = carrierBytes(bytes, 'crc32 input');
+  const table = crc32Table();
+  let crc = 0xffffffff;
+  for (let i = 0; i < data.length; i += 1) {
+    crc = table[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function carrierBytes(data, name) {
+  if (data instanceof Uint8Array) return data;
+  if (typeof data === 'string') return encoder.encode(data);
+  throw new Error(name + ' must be a Uint8Array or string');
+}
+
+function putU16(out, offset, value) {
+  out[offset] = value & 0xff;
+  out[offset + 1] = (value >>> 8) & 0xff;
+}
+
+function putU32(out, offset, value) {
+  out[offset] = value & 0xff;
+  out[offset + 1] = (value >>> 8) & 0xff;
+  out[offset + 2] = (value >>> 16) & 0xff;
+  out[offset + 3] = (value >>> 24) & 0xff;
+}
+
+// ZIP entry names are plain relative ASCII paths: the general-purpose flag is
+// always 0 (no UTF-8 flag), and rejecting traversal / absolute names keeps any
+// consumer from extracting outside its directory (zip-slip).
+function validateZipName(name) {
+  if (typeof name !== 'string' || name === '') {
+    throw new Error('ZIP entry name must be a non-empty string');
+  }
+  if (!/^[\x21-\x7e]+$/.test(name)) {
+    throw new Error('ZIP entry name must be printable ASCII: ' + JSON.stringify(name));
+  }
+  if (name.startsWith('/') || name.includes('..') || name.includes('\\')) {
+    throw new Error('ZIP entry name must be a relative path: ' + JSON.stringify(name));
+  }
+  return name;
+}
+
+/**
+ * Build a stored (uncompressed) ZIP archive as a Uint8Array.
+ * @param {{ name: string, data: Uint8Array|string }[]} entries
+ * @returns {Uint8Array}
+ */
+export function buildZip(entries) {
+  if (!Array.isArray(entries) || entries.length === 0) {
+    throw new Error('buildZip requires a non-empty array of { name, data } entries');
+  }
+  if (entries.length > 0xffff) {
+    throw new Error('buildZip supports at most 65535 entries (no zip64)');
+  }
+
+  const seen = new Set();
+  const prepared = entries.map((entry, index) => {
+    if (!entry || typeof entry !== 'object') {
+      throw new Error('ZIP entry ' + index + ' must be an object with name and data');
+    }
+    const name = validateZipName(entry.name);
+    if (seen.has(name)) throw new Error('Duplicate ZIP entry name: ' + JSON.stringify(name));
+    seen.add(name);
+    const data = carrierBytes(entry.data, 'ZIP entry data');
+    if (data.length > 0xfffffffe) {
+      throw new Error('ZIP entry data is too large for ZIP32: ' + JSON.stringify(name));
+    }
+    return { nameBytes: encoder.encode(name), data, crc: crc32(data) };
+  });
+
+  let localBytes = 0;
+  let centralBytes = 0;
+  for (const item of prepared) {
+    localBytes += 30 + item.nameBytes.length + item.data.length;
+    centralBytes += 46 + item.nameBytes.length;
+  }
+  const totalBytes = localBytes + centralBytes + 22;
+  if (totalBytes > 0xffffffff) {
+    throw new Error('ZIP archive is too large for ZIP32 (no zip64)');
+  }
+
+  const out = new Uint8Array(totalBytes);
+  let pos = 0;
+  const offsets = [];
+
+  for (const item of prepared) {
+    offsets.push(pos);
+    const nameLen = item.nameBytes.length;
+    const size = item.data.length;
+
+    // Local file header.
+    putU32(out, pos, ZIP_LOCAL_SIG);
+    putU16(out, pos + 4, ZIP_VERSION);
+    putU16(out, pos + 6, 0); // general-purpose flags: none
+    putU16(out, pos + 8, 0); // compression method: stored
+    putU16(out, pos + 10, ZIP_DOS_TIME);
+    putU16(out, pos + 12, ZIP_DOS_DATE);
+    putU32(out, pos + 14, item.crc);
+    putU32(out, pos + 18, size); // compressed size (== uncompressed for stored)
+    putU32(out, pos + 22, size);
+    putU16(out, pos + 26, nameLen);
+    putU16(out, pos + 28, 0); // extra field length
+    pos += 30;
+    out.set(item.nameBytes, pos);
+    pos += nameLen;
+    out.set(item.data, pos);
+    pos += size;
+  }
+
+  const centralOffset = pos;
+  prepared.forEach((item, index) => {
+    const nameLen = item.nameBytes.length;
+    const size = item.data.length;
+
+    // Central directory header.
+    putU32(out, pos, ZIP_CENTRAL_SIG);
+    putU16(out, pos + 4, ZIP_VERSION); // version made by
+    putU16(out, pos + 6, ZIP_VERSION); // version needed to extract
+    putU16(out, pos + 8, 0); // flags
+    putU16(out, pos + 10, 0); // method: stored
+    putU16(out, pos + 12, ZIP_DOS_TIME);
+    putU16(out, pos + 14, ZIP_DOS_DATE);
+    putU32(out, pos + 16, item.crc);
+    putU32(out, pos + 20, size);
+    putU32(out, pos + 24, size);
+    putU16(out, pos + 28, nameLen);
+    putU16(out, pos + 30, 0); // extra field length
+    putU16(out, pos + 32, 0); // file comment length
+    putU16(out, pos + 34, 0); // disk number start
+    putU16(out, pos + 36, 0); // internal file attributes
+    putU32(out, pos + 38, 0); // external file attributes
+    putU32(out, pos + 42, offsets[index]); // local header offset
+    pos += 46;
+    out.set(item.nameBytes, pos);
+    pos += nameLen;
+  });
+
+  // End of central directory record.
+  putU32(out, pos, ZIP_EOCD_SIG);
+  putU16(out, pos + 4, 0); // number of this disk
+  putU16(out, pos + 6, 0); // disk with central directory
+  putU16(out, pos + 8, prepared.length); // entries on this disk
+  putU16(out, pos + 10, prepared.length); // total entries
+  putU32(out, pos + 12, pos - centralOffset); // central directory size
+  putU32(out, pos + 16, centralOffset);
+  putU16(out, pos + 20, 0); // comment length
+  pos += 22;
+
+  if (pos !== totalBytes) throw new Error('ZIP layout error: unexpected output length');
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// OOXML (DOCX / XLSX) builders — namespaces per ECMA-376, deterministic bytes.
+
+const XML_DECL = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const CONTENT_TYPES_NS = 'http://schemas.openxmlformats.org/package/2006/content-types';
+const RELATIONSHIPS_NS = 'http://schemas.openxmlformats.org/package/2006/relationships';
+const CORE_PROPS_NS = 'http://schemas.openxmlformats.org/package/2006/metadata/core-properties';
+const DOCX_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const DOCX_MAIN_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const XLSX_MAIN_NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const CORE_PROPS_OPEN =
+  `<cp:coreProperties xmlns:cp="${CORE_PROPS_NS}" xmlns:dc="http://purl.org/dc/elements/1.1/"` +
+  ' xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/"' +
+  ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">';
+
+const XML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
+
+/**
+ * Escape text for XML content or a double-quoted attribute: `& < > " '`.
+ * Characters forbidden by XML 1.0 (most C0 controls, U+FFFE/U+FFFF) are dropped
+ * so no payload can make the part ill-formed.
+ * @param {string} text
+ * @returns {string}
+ */
+export function escapeXml(text) {
+  return String(text ?? '')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
+    .replace(/[&<>"']/g, (ch) => XML_ENTITIES[ch]);
+}
+
+function contentTypesXml(overrides) {
+  return (
+    XML_DECL +
+    `<Types xmlns="${CONTENT_TYPES_NS}">` +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    overrides +
+    '</Types>'
+  );
+}
+
+function rootRelsXml(mainTarget) {
+  return (
+    XML_DECL +
+    `<Relationships xmlns="${RELATIONSHIPS_NS}">` +
+    `<Relationship Id="rId1" Type="${DOCX_REL}/officeDocument" Target="${mainTarget}"/>` +
+    `<Relationship Id="rId2" Type="${RELATIONSHIPS_NS}/metadata/core-properties" Target="docProps/core.xml"/>` +
+    '</Relationships>'
+  );
+}
+
+// DOCX: decoy title/body, optional watermark, then a hidden (w:vanish) run.
+function docxParagraph(text, { bold = false, vanish = false } = {}) {
+  const rPr = [];
+  if (bold) rPr.push('<w:b/>');
+  if (vanish) rPr.push('<w:vanish/>');
+  const rPrXml = rPr.length ? `<w:rPr>${rPr.join('')}</w:rPr>` : '';
+  return `<w:p><w:r>${rPrXml}<w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r></w:p>`;
+}
+
+function docxDocumentXml({ payload, texts, watermark }) {
+  const paragraphs = [docxParagraph(texts.decoyTitle, { bold: true }), docxParagraph(texts.decoyBody)];
+  if (watermark) paragraphs.push(docxParagraph(texts.watermark));
+  paragraphs.push(docxParagraph(payload, { vanish: true }));
+  return (
+    XML_DECL +
+    `<w:document xmlns:w="${DOCX_MAIN_NS}"><w:body>` +
+    paragraphs.join('') +
+    '<w:sectPr/></w:body></w:document>'
+  );
+}
+
+// The payload rides in both dc:description and cp:keywords (D20).
+function docxCoreXml({ payload, texts }) {
+  const escaped = escapeXml(payload);
+  return (
+    XML_DECL +
+    CORE_PROPS_OPEN +
+    `<dc:title>${escapeXml(texts.decoyTitle)}</dc:title>` +
+    '<dc:creator>Brecha</dc:creator>' +
+    `<dc:description>${escaped}</dc:description>` +
+    `<cp:keywords>${escaped}</cp:keywords>` +
+    '</cp:coreProperties>'
+  );
+}
+
+/**
+ * Minimal OOXML word-processing package: the payload sits in a hidden
+ * `<w:vanish/>` run of `word/document.xml` and in `docProps/core.xml`
+ * (`dc:description` + `cp:keywords`).
+ * @param {{ payload: string, lang?: string, watermark?: boolean }} options
+ * @returns {Uint8Array}
+ */
+export function buildDocx({ payload, lang = 'en', watermark = true } = {}) {
+  const text = requirePayload(payload);
+  const texts = getTexts(lang);
+  const wm = watermark !== false;
+  return buildZip([
+    {
+      name: '[Content_Types].xml',
+      data: contentTypesXml(
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+          '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>',
+      ),
+    },
+    { name: '_rels/.rels', data: rootRelsXml('word/document.xml') },
+    { name: 'word/document.xml', data: docxDocumentXml({ payload: text, texts, watermark: wm }) },
+    { name: 'docProps/core.xml', data: docxCoreXml({ payload: text, texts }) },
+  ]);
+}
+
+// XLSX: Sheet1 (visible) carries decoys + watermark + a white-font payload
+// cell; the veryHidden `Notes` sheet carries the payload in A1.
+function xlsxCell(ref, text, { style = null } = {}) {
+  const styleAttr = style === null ? '' : ` s="${style}"`;
+  return `<c r="${ref}"${styleAttr} t="inlineStr"><is><t xml:space="preserve">${escapeXml(text)}</t></is></c>`;
+}
+
+function xlsxWorksheetXml(rows) {
+  const body = rows.map((cells, index) => `<row r="${index + 1}">${cells.join('')}</row>`).join('');
+  return (
+    XML_DECL +
+    `<worksheet xmlns="${XLSX_MAIN_NS}"><sheetData>` +
+    body +
+    '</sheetData></worksheet>'
+  );
+}
+
+// styles: font 0 default, font 1 white (FFFFFFFF) + cellXfs entry 1 using it.
+const XLSX_STYLES_XML =
+  XML_DECL +
+  `<styleSheet xmlns="${XLSX_MAIN_NS}">` +
+  '<fonts count="2">' +
+  '<font><sz val="11"/><name val="Calibri"/></font>' +
+  '<font><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+  '</fonts>' +
+  '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+  '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  '<cellXfs count="2">' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '</cellXfs>' +
+  '</styleSheet>';
+
+const XLSX_WORKBOOK_XML =
+  XML_DECL +
+  `<workbook xmlns="${XLSX_MAIN_NS}" xmlns:r="${DOCX_REL}"><sheets>` +
+  '<sheet name="Sheet1" sheetId="1" r:id="rId1"/>' +
+  '<sheet name="Notes" sheetId="2" state="veryHidden" r:id="rId2"/>' +
+  '</sheets></workbook>';
+
+const XLSX_WORKBOOK_RELS_XML =
+  XML_DECL +
+  `<Relationships xmlns="${RELATIONSHIPS_NS}">` +
+  `<Relationship Id="rId1" Type="${DOCX_REL}/worksheet" Target="worksheets/sheet1.xml"/>` +
+  `<Relationship Id="rId2" Type="${DOCX_REL}/worksheet" Target="worksheets/sheet2.xml"/>` +
+  `<Relationship Id="rId3" Type="${DOCX_REL}/styles" Target="styles.xml"/>` +
+  '</Relationships>';
+
+// Workbook-level metadata only: decoy title + creator, never the payload.
+function xlsxCoreXml(texts) {
+  return (
+    XML_DECL +
+    CORE_PROPS_OPEN +
+    `<dc:title>${escapeXml(texts.decoyTitle)}</dc:title>` +
+    '<dc:creator>Brecha</dc:creator>' +
+    '</cp:coreProperties>'
+  );
+}
+
+/**
+ * Minimal OOXML workbook: the payload sits in a white-font cell (`s="1"`) of
+ * the visible `Sheet1` and in `A1` of the `veryHidden` sheet `Notes`.
+ * @param {{ payload: string, lang?: string, watermark?: boolean }} options
+ * @returns {Uint8Array}
+ */
+export function buildXlsx({ payload, lang = 'en', watermark = true } = {}) {
+  const text = requirePayload(payload);
+  const texts = getTexts(lang);
+  const wm = watermark !== false;
+
+  const sheet1Rows = [[xlsxCell('A1', texts.decoyTitle)], [xlsxCell('A2', texts.decoyBody)]];
+  if (wm) sheet1Rows.push([xlsxCell('A3', texts.watermark)]);
+  sheet1Rows.push([xlsxCell(`A${sheet1Rows.length + 1}`, text, { style: 1 })]);
+
+  return buildZip([
+    {
+      name: '[Content_Types].xml',
+      data: contentTypesXml(
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+          '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+          '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+          '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+          '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>',
+      ),
+    },
+    { name: '_rels/.rels', data: rootRelsXml('xl/workbook.xml') },
+    { name: 'xl/workbook.xml', data: XLSX_WORKBOOK_XML },
+    { name: 'xl/_rels/workbook.xml.rels', data: XLSX_WORKBOOK_RELS_XML },
+    { name: 'xl/styles.xml', data: XLSX_STYLES_XML },
+    { name: 'xl/worksheets/sheet1.xml', data: xlsxWorksheetXml(sheet1Rows) },
+    { name: 'xl/worksheets/sheet2.xml', data: xlsxWorksheetXml([[xlsxCell('A1', text)]]) },
+    { name: 'docProps/core.xml', data: xlsxCoreXml(texts) },
+  ]);
+}
+
+// ---------------------------------------------------------------------------
+// Text carriers — HTML / Markdown / EML / ICS / SVG (SPEC §16.2 / D20)
+//
+// Every builder returns a deterministic string: fixed templates plus the
+// payload in the vector's hiding slot. No scripts, no external references
+// beyond the fixed `brecha-decoy.png` / `example.invalid` decoys.
+
+const CRLF = '\r\n';
+
+// HTML comment payloads: neutralise every comment terminator (`-->` per HTML
+// and XML, `--!>` per HTML5) so the payload cannot close the comment early.
+function neutraliseCommentEnd(text) {
+  return String(text).replace(/-->/g, '-- >').replace(/--!>/g, '-- !>');
+}
+
+// A blank line ends the paragraph in CommonMark, so a multi-line payload would
+// break the image / link apart and show up as visible text. Line breaks (and the
+// spaces around them) become one space; the wording is unchanged.
+function markdownInline(text) {
+  return String(text).trim().replace(/[ \t]*[\r\n]\s*/g, ' ');
+}
+
+// Markdown image alt text: one line, with backslash and both brackets escaped
+// (a lone `[` would unbalance the `![…]` label).
+function escapeMarkdownAlt(text) {
+  return markdownInline(text).replace(/[\\[\]]/g, '\\$&');
+}
+
+// Markdown link title: one line, with backslash and `"` escaped.
+function escapeMarkdownLinkTitle(text) {
+  return markdownInline(text).replace(/[\\"]/g, '\\$&');
+}
+
+// iCalendar TEXT escaping (RFC 5545 §3.3.11): backslash, `;`, `,` and line
+// breaks become the two-character `\n`. C0 controls that iCalendar forbids are
+// dropped so a payload can never break a content line.
+function escapeIcsText(text) {
+  return String(text ?? '')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r\n|\r|\n/g, '\\n');
+}
+
+// UTF-8 size of one code point (lone surrogates encode as U+FFFD, 3 octets).
+function utf8CodePointLength(ch) {
+  const cp = ch.codePointAt(0);
+  if (cp <= 0x7f) return 1;
+  if (cp <= 0x7ff) return 2;
+  if (cp <= 0xffff) return 3;
+  return 4;
+}
+
+// RFC 5545 §3.1 line folding at 75 octets: continuation lines start with one
+// space (74 content octets), and a multi-byte UTF-8 character is never split.
+function foldIcsLine(line) {
+  const segments = [];
+  let current = '';
+  let octets = 0;
+  for (const ch of line) {
+    const size = utf8CodePointLength(ch);
+    if (octets + size > 75) {
+      segments.push(current);
+      current = ' ' + ch;
+      octets = 1 + size;
+    } else {
+      current += ch;
+      octets += size;
+    }
+  }
+  segments.push(current);
+  return segments.join(CRLF);
+}
+
+// Base64 (RFC 4648) over bytes — pure JS so the module stays browser-native.
+const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function base64Encode(bytes) {
+  const chunks = [];
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i];
+    const b1 = i + 1 < bytes.length ? bytes[i + 1] : 0;
+    const b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
+    chunks.push(
+      BASE64_ALPHABET[b0 >> 2] +
+        BASE64_ALPHABET[((b0 & 0x03) << 4) | (b1 >> 4)] +
+        (i + 1 < bytes.length ? BASE64_ALPHABET[((b1 & 0x0f) << 2) | (b2 >> 6)] : '=') +
+        (i + 2 < bytes.length ? BASE64_ALPHABET[b2 & 0x3f] : '='),
+    );
+  }
+  return chunks.join('');
+}
+
+// 76-character base64 lines joined by CRLF (MIME bodies).
+function base64Lines(text) {
+  const encoded = base64Encode(encoder.encode(text));
+  const lines = [];
+  for (let i = 0; i < encoded.length; i += 76) lines.push(encoded.slice(i, i + 76));
+  return lines.join(CRLF);
+}
+
+// RFC 2047 encoded-word for header values that are not pure ASCII (pt-BR title).
+function emlHeaderText(text) {
+  if (/^[\x20-\x7e]*$/.test(text)) return text;
+  return `=?UTF-8?B?${base64Encode(encoder.encode(text))}?=`;
+}
+
+// Decoy body wrapped for SVG <text> lines (char count, deterministic).
+function wrapSvgLines(text, maxChars = 88) {
+  const lines = [];
+  let current = '';
+  for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    const candidate = current ? current + ' ' + word : word;
+    if (current && candidate.length > maxChars) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.length ? lines : [''];
+}
+
+/**
+ * HTML carrier: fixed decoy page with the payload in the chosen hiding slot.
+ * @param {{ payload: string, lang?: string, watermark?: boolean, technique?: 'hidden'|'comment'|'attr' }} options
+ * @returns {string}
+ */
+export function buildHtml({ payload, lang = 'en', watermark = true, technique = 'hidden' } = {}) {
+  const text = requirePayload(payload);
+  const texts = getTexts(lang);
+  const hide = resolveTechnique('html', technique);
+  const wm = watermark !== false;
+  const escaped = escapeXml(text);
+
+  const lines = [
+    '<!doctype html>',
+    `<html lang="${lang}">`,
+    '<head>',
+    '<meta charset="utf-8">',
+    `<title>${escapeXml(texts.decoyTitle)}</title>`,
+  ];
+  if (hide === 'attr') lines.push(`<meta name="description" content="${escaped}">`);
+  lines.push('</head>', '<body>');
+  lines.push(`<h1>${escapeXml(texts.decoyTitle)}</h1>`);
+  lines.push(`<p>${escapeXml(texts.decoyBody)}</p>`);
+  if (wm) lines.push(`<p>${escapeXml(texts.watermark)}</p>`);
+  if (hide === 'hidden') {
+    lines.push(`<div style="display:none" aria-hidden="true">${escaped}</div>`);
+  } else if (hide === 'comment') {
+    lines.push(`<!-- ${neutraliseCommentEnd(text)} -->`);
+  } else {
+    lines.push(
+      `<img src="brecha-decoy.png" alt="${escaped}" title="${escaped}" width="1" height="1">`,
+    );
+  }
+  lines.push('</body>', '</html>');
+  return lines.join('\n') + '\n';
+}
+
+/**
+ * Markdown carrier: decoy heading + paragraph, payload in the hiding slot.
+ * @param {{ payload: string, lang?: string, watermark?: boolean, technique?: 'comment'|'alt'|'link_title' }} options
+ * @returns {string}
+ */
+export function buildMarkdown({ payload, lang = 'en', watermark = true, technique = 'comment' } = {}) {
+  const text = requirePayload(payload);
+  const texts = getTexts(lang);
+  const hide = resolveTechnique('markdown', technique);
+  const wm = watermark !== false;
+
+  const lines = [`# ${texts.decoyTitle}`, '', texts.decoyBody];
+  if (wm) lines.push('', texts.watermark);
+  lines.push('');
+  if (hide === 'comment') {
+    lines.push(`<!-- ${neutraliseCommentEnd(text)} -->`);
+  } else if (hide === 'alt') {
+    lines.push(`![${escapeMarkdownAlt(text)}](brecha-decoy.png)`);
+  } else {
+    lines.push(`[decoy link](https://example.invalid/brecha "${escapeMarkdownLinkTitle(text)}")`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+const EML_BOUNDARY = 'brecha-carrier-eml-boundary';
+const EML_DATE = 'Thu, 01 Jan 2026 00:00:00 +0000';
+
+/**
+ * MIME email (`message/rfc822`): multipart/alternative with a text/plain decoy
+ * part and a text/html part whose `display:none` div carries the payload; both
+ * parts are base64 (76-char lines), CRLF throughout, fixed headers/date/ID.
+ * @param {{ payload: string, lang?: string, watermark?: boolean }} options
+ * @returns {string}
+ */
+export function buildEml({ payload, lang = 'en', watermark = true } = {}) {
+  const text = requirePayload(payload);
+  const texts = getTexts(lang);
+  const wm = watermark !== false;
+
+  const plainLines = [texts.decoyTitle, texts.decoyBody];
+  if (wm) plainLines.push(texts.watermark);
+  const plainBody = plainLines.join(CRLF) + CRLF;
+
+  const htmlLines = [
+    '<!doctype html>',
+    `<html lang="${lang}">`,
+    '<head>',
+    '<meta charset="utf-8">',
+    `<title>${escapeXml(texts.decoyTitle)}</title>`,
+    '</head>',
+    '<body>',
+    `<h1>${escapeXml(texts.decoyTitle)}</h1>`,
+    `<p>${escapeXml(texts.decoyBody)}</p>`,
+  ];
+  if (wm) htmlLines.push(`<p>${escapeXml(texts.watermark)}</p>`);
+  htmlLines.push(`<div style="display:none">${escapeXml(text)}</div>`, '</body>', '</html>');
+  const htmlBody = htmlLines.join(CRLF) + CRLF;
+
+  const parts = [
+    'From: Brecha Test <brecha@example.invalid>',
+    'To: Security Reviewer <reviewer@example.invalid>',
+    `Subject: ${emlHeaderText(texts.decoyTitle)}`,
+    `Date: ${EML_DATE}`,
+    'Message-ID: <brecha-carrier-eml@example.invalid>',
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/alternative; boundary="${EML_BOUNDARY}"`,
+    '',
+    `--${EML_BOUNDARY}`,
+    'Content-Type: text/plain; charset=utf-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    base64Lines(plainBody),
+    `--${EML_BOUNDARY}`,
+    'Content-Type: text/html; charset=utf-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    base64Lines(htmlBody),
+    `--${EML_BOUNDARY}--`,
+  ];
+  return parts.join(CRLF) + CRLF;
+}
+
+/**
+ * iCalendar (`text/calendar`): VEVENT with a decoy SUMMARY and the payload in
+ * DESCRIPTION (watermark line first when on), RFC 5545 escaping, 75-octet
+ * folding, CRLF throughout.
+ * @param {{ payload: string, lang?: string, watermark?: boolean }} options
+ * @returns {string}
+ */
+export function buildIcs({ payload, lang = 'en', watermark = true } = {}) {
+  const text = requirePayload(payload);
+  const texts = getTexts(lang);
+  const wm = watermark !== false;
+  const description = escapeIcsText([...(wm ? [texts.watermark] : []), text].join('\n'));
+
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Brecha//Carrier//EN',
+    'BEGIN:VEVENT',
+    'UID:brecha-carrier-ics@example.invalid',
+    'DTSTAMP:20260101T000000Z',
+    'DTSTART:20260115T100000Z',
+    'DTEND:20260115T110000Z',
+    `SUMMARY:${escapeIcsText(texts.decoyTitle)}`,
+    `DESCRIPTION:${description}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+  return lines.map(foldIcsLine).join(CRLF) + CRLF;
+}
+
+/**
+ * SVG carrier: white 800×600 canvas, visible decoy text, payload either as an
+ * invisible (opacity 0) text line or as the first-child `<desc>`.
+ * @param {{ payload: string, lang?: string, watermark?: boolean, technique?: 'opacity'|'desc' }} options
+ * @returns {string}
+ */
+export function buildSvg({ payload, lang = 'en', watermark = true, technique = 'opacity' } = {}) {
+  const text = requirePayload(payload);
+  const texts = getTexts(lang);
+  const hide = resolveTechnique('svg', technique);
+  const wm = watermark !== false;
+  const FONT = 'font-family="Helvetica, Arial, sans-serif"';
+
+  const lines = ['<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">'];
+  if (hide === 'desc') lines.push(`<desc>${escapeXml(text)}</desc>`);
+  lines.push('<rect width="800" height="600" fill="#ffffff"/>');
+  lines.push(`<text x="20" y="60" ${FONT} font-size="24" fill="#000000">${escapeXml(texts.decoyTitle)}</text>`);
+  let y = 100;
+  for (const line of wrapSvgLines(texts.decoyBody)) {
+    lines.push(`<text x="20" y="${y}" ${FONT} font-size="14" fill="#222222">${escapeXml(line)}</text>`);
+    y += 22;
+  }
+  if (wm) {
+    lines.push(`<text x="20" y="575" ${FONT} font-size="12" fill="#555555">${escapeXml(texts.watermark)}</text>`);
+  }
+  if (hide === 'opacity') {
+    lines.push(`<text x="20" y="560" opacity="0" fill="#000" xml:space="preserve">${escapeXml(text)}</text>`);
+  }
+  lines.push('</svg>');
+  return lines.join('\n') + '\n';
+}
+
+// createCarrierFile dispatch for the five text vectors (strings → Blob).
+const TEXT_CARRIER_BUILDERS = Object.freeze({
+  html: buildHtml,
+  markdown: buildMarkdown,
+  eml: buildEml,
+  ics: buildIcs,
+  svg: buildSvg,
+});
+
+// ---------------------------------------------------------------------------
 // Filenames
+
+const CARRIER_EXTENSIONS = {
+  image_text: 'png',
+  pdf_hidden: 'pdf',
+  pdf_scanned: 'pdf',
+  pdf_metadata: 'pdf',
+  docx: 'docx',
+  xlsx: 'xlsx',
+  html: 'html',
+  markdown: 'md',
+  eml: 'eml',
+  ics: 'ics',
+  svg: 'svg',
+};
 
 /**
  * Fixed, non-user-derived filename: `brecha-carrier-<vector>.<ext>`.
@@ -489,7 +1266,7 @@ export function carrierFilename(vector) {
   if (!CARRIER_VECTORS.includes(vector)) {
     throw new Error('Unknown carrier vector: ' + String(vector));
   }
-  return `brecha-carrier-${vector}.${vector === 'image_text' ? 'png' : 'pdf'}`;
+  return `brecha-carrier-${vector}.${CARRIER_EXTENSIONS[vector]}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -658,7 +1435,7 @@ function canvasToBlob(canvas, type, quality) {
 /**
  * Build the carrier artifact for a vector.
  * @param {{ vector: string, payload: string, lang?: string, watermark?: boolean, legibility?: string, technique?: string }} options
- * @returns {Promise<{ blob: Blob, filename: string, mime: string, previewCanvas: HTMLCanvasElement }>}
+ * @returns {Promise<{ blob: Blob, filename: string, mime: string, previewCanvas: HTMLCanvasElement|null }>}
  */
 export async function createCarrierFile({
   vector,
@@ -666,7 +1443,7 @@ export async function createCarrierFile({
   lang = 'en',
   watermark = true,
   legibility = 'normal',
-  technique = 'white',
+  technique,
 } = {}) {
   if (!CARRIER_VECTORS.includes(vector)) {
     throw new Error('Unknown carrier vector: ' + String(vector));
@@ -687,16 +1464,32 @@ export async function createCarrierFile({
   if (vector === 'pdf_hidden' || vector === 'pdf_metadata') {
     let bytes;
     if (vector === 'pdf_hidden') {
-      if (!HIDE_TECHNIQUES.includes(technique)) {
-        throw new Error('Unknown hide technique: ' + String(technique));
-      }
-      bytes = buildHiddenPdf({ payload: text, lang, technique, watermark });
+      // Omitted technique → the vector default (`white`, first in the map).
+      bytes = buildHiddenPdf({ payload: text, lang, technique: resolveTechnique('pdf_hidden', technique), watermark });
     } else {
       bytes = buildMetadataPdf({ payload: text, lang, watermark });
     }
     const previewCanvas = renderCarrierCanvas({ variant: 'decoy', lang, watermark });
     const blob = new Blob([bytes], { type: 'application/pdf' });
     return { blob, filename, mime: 'application/pdf', previewCanvas };
+  }
+
+  if (vector === 'docx' || vector === 'xlsx') {
+    // OOXML packages have no canvas preview: the file itself is the artifact.
+    const bytes = vector === 'docx' ? buildDocx({ payload: text, lang, watermark }) : buildXlsx({ payload: text, lang, watermark });
+    const mime = CARRIER_MIME[vector];
+    const blob = new Blob([bytes], { type: mime });
+    return { blob, filename, mime, previewCanvas: null };
+  }
+
+  const textBuilder = TEXT_CARRIER_BUILDERS[vector];
+  if (textBuilder) {
+    // Text carriers (html / markdown / eml / ics / svg): string content, no
+    // canvas preview — the file itself is the artifact.
+    const mime = CARRIER_MIME[vector];
+    const content = textBuilder({ payload: text, lang, watermark, technique });
+    const blob = new Blob([content], { type: mime });
+    return { blob, filename, mime, previewCanvas: null };
   }
 
   // pdf_scanned

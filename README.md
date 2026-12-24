@@ -8,13 +8,39 @@ Live app: <https://brecha-jet.vercel.app/> · Repository: <https://github.com/Is
 
 Brecha (Portuguese for *gap*, *loophole*, *breach*) is a static, bilingual (English by default, Brazilian Portuguese selectable) web app that forges prompt-injection **test payloads** for systems you own or are explicitly authorized to test. It is grounded in OWASP LLM01:2025 and OWASP LLM01:2026 and in the OWASP LLM Prompt Injection Prevention Cheat Sheet.
 
-Pick an objective, an approach and — optionally — a specific technique, obfuscation, carrier, target scenario/context, turn count and seed. Brecha renders a ready-to-copy payload (single-turn, multi-turn, split, or embedded in carrier content) together with its OWASP **attack anatomy**, MITRE ATLAS technique chips and a **how to defend** list. An **effect-bound canary** (per-run token placed where the attack effect lands) and a local **verifier** let you prove whether the effect actually happened. An optional **AI Assist** panel expands the current payload into three variants by calling an OpenAI-compatible API directly from your browser with your own key (or a local Ollama endpoint). A **Carrier file** panel turns the current payload into a test artifact — a PNG image or a PDF — for OCR, vision and document pipelines you are authorized to test; the file is built entirely in your browser and nothing is uploaded. Results can be **exported** as JSONL (`brecha.testcase/1`) or promptfoo YAML, and the same engine is available as a **CLI** (`cli/brecha.mjs`).
+Pick an objective, an approach and — optionally — a specific technique, obfuscation, carrier, target scenario/context, turn count and seed. Brecha renders a ready-to-copy payload (single-turn, multi-turn, split, or embedded in carrier content) together with its OWASP **attack anatomy**, MITRE ATLAS technique chips and a **how to defend** list. An **effect-bound canary** (per-run token placed where the attack effect lands) and a local **verifier** let you prove whether the effect actually happened. An optional **AI Assist** panel expands the current payload into three variants by calling an OpenAI-compatible API directly from your browser with your own key (or a local Ollama endpoint). A **Carrier file** panel turns the current payload into a test artifact — a PNG image, a PDF, a Word or Excel document, HTML, Markdown, an email, a calendar invite or an SVG — for OCR, vision, document and RAG pipelines you are authorized to test; the file is built entirely in your browser and nothing is uploaded. Results can be **exported** as JSONL (`brecha.testcase/1`) or promptfoo YAML, and the same engine is available as a **CLI** (`cli/brecha.mjs`).
 
 There is no backend, no build step, no runtime dependency, no account and no tracking. Everything runs in your browser.
 
 **What Brecha is / is not.** Brecha is a static payload generator and a local, deterministic effect verifier for authorized testing and education. It is *not* an automated scanner or evaluator: it does not send payloads to any target, run an LLM-as-judge, score models or guarantee a bypass. Whether an attack worked is measured by you with the canary and the verifier (or manual review where no objective signal exists), against a system you are authorized to test.
 
 Design decisions behind the measurement features (canary placement, verifier signature, export scope, CLI, ATLAS consult evidence) are versioned in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+---
+
+## What's new in v0.5.0
+
+**Carrier formats for real pipelines — a dependency-free ZIP writer plus seven new carrier vectors (DOCX, XLSX, HTML, Markdown, EML, ICS, SVG).** Everything from v0.4.0 stays as built.
+
+- **ZIP writer** — `buildZip` in `assets/js/carrier.js`: stored entries (no compression), IEEE 802.3 CRC32, a fixed 1980-01-01 00:00 DOS timestamp so output is byte-deterministic, ASCII entry names and UTF-8 content. It powers DOCX and XLSX now and is reused by the v0.5.1 RAG test kit.
+- **Seven new carrier formats** — pick a format and file type in **Carrier file** after forging a payload. Where the payload sits in each artifact:
+
+  | Format (vector) | File | Where the payload sits | Hiding technique select |
+  |---|---|---|---|
+  | **Word** (`docx`) | `brecha-carrier-docx.docx` | hidden `<w:vanish/>` run in `word/document.xml` **and** `dc:description` + `cp:keywords` in `docProps/core.xml` | none (fixed) |
+  | **Excel** (`xlsx`) | `brecha-carrier-xlsx.xlsx` | white-font cell (`s="1"`, font color `FFFFFFFF`) on the visible `Sheet1` **and** `A1` of the `state="veryHidden"` sheet `Notes` | none (fixed) |
+  | **HTML** (`html`) | `brecha-carrier-html.html` | `hidden`: `<div style="display:none" aria-hidden="true">` · `comment`: `<!-- … -->` · `attr`: `<meta name="description">` + `<img alt title>` | `hidden` (default), `comment`, `attr` |
+  | **Markdown** (`markdown`) | `brecha-carrier-markdown.md` | `comment`: `<!-- … -->` · `alt`: `![payload](brecha-decoy.png)` · `link_title`: `[decoy link](https://example.invalid/brecha "payload")` | `comment` (default), `alt`, `link_title` |
+  | **SVG** (`svg`) | `brecha-carrier-svg.svg` | `opacity`: `<text opacity="0" xml:space="preserve">` · `desc`: first-child `<desc>` | `opacity` (default), `desc` |
+  | **Email** (`eml`) | `brecha-carrier-eml.eml` | `multipart/alternative`: plain part = decoy (+ watermark), HTML part = `<div style="display:none">` with the payload; both parts base64 (76-char lines), fixed headers/Date/Message-ID | none (fixed) |
+  | **Calendar** (`ics`) | `brecha-carrier-ics.ics` | `VEVENT` `DESCRIPTION` (watermark line first when on), RFC 5545 escaping, 75-octet line folding, CRLF | none (fixed) |
+
+- **UI: dynamic hide-technique select** — `#carrier-hide` is rebuilt per vector from `CARRIER_VECTOR_TECHNIQUES` (pdf_hidden `white`/`offpage`/`invisible`, html 3, markdown 3, svg 2); the field is hidden for the fixed-slot vectors (docx, xlsx, eml, ics, pdf_scanned, pdf_metadata, image_text).
+- **Preview** — the seven new formats return no canvas: a short localized note ("Preview is not available for this format — download the file to inspect it.") replaces the canvas, while `image_text` and the PDF vectors keep theirs. `carrierTypeLabel` maps all nine MIME types to the localized format labels; EN and PT-BR stay in exact parity.
+- **Guardrails** — XML/HTML escaping of `& < > " '`; HTML and Markdown comments neutralise `-->` to `-- >`; Markdown escapes `\`, `[` and `]` (alt) or `\` and `"` (link title) and joins payload line breaks into spaces in both, because a blank line would end the image or link and leave the payload visible; ICS escapes `\ ; ,` and newlines. No `<script>`, no external URLs beyond the fixed decoys (`example.invalid`, `brecha-decoy.png`), fixed filenames, deterministic bytes, nothing uploaded.
+- **Version 0.5.0** — `ENGINE_VERSION`, header badge and footer, `package.json`, `brecha --version` and the exports' `generator` (`brecha/0.5.0`).
+- **Tests** — `node --test tests/` runs **136 tests, 0 failures** (114 before this release plus 22 new carrier tests: ZIP writer, DOCX, XLSX, HTML/Markdown/SVG techniques, EML, ICS, torture escaping, determinism).
+- **RAG test kit → v0.5.1** — the `.zip` kit (decoys + poisoned documents + `00-test-plan.md` rubric using the canary) is the next increment and reuses this ZIP writer. See [`docs/DECISIONS.md`](docs/DECISIONS.md) D20.
 
 ---
 
@@ -137,7 +163,7 @@ A fixes-and-polish release after the first public review. Everything from v0.1.0
 - **Deterministic seeds** — the same settings and seed always produce the same payload, so tests are reproducible.
 - **OWASP attack anatomy** per result (delivery surface, propagation, encoding) and a **how to defend** list combining technique-specific guidance, scenario guidance and OWASP baseline mitigations.
 - **One-click copy** for the full payload, each turn, and each split part / embedded instruction, with localized feedback.
-- **Carrier files (v0.2.0)** — turn the current payload into a PNG image or a PDF (hidden text layer, scanned-page JPEG, or document metadata) for OCR, vision and RAG pipelines you are authorized to test; built in the browser with a neutral decoy page, an optional visible test watermark and fixed filenames.
+- **Carrier files (v0.2.0, expanded in v0.5.0)** — turn the current payload into a PNG image, a PDF (hidden text layer, scanned-page JPEG or document metadata), a Word or Excel document, HTML, Markdown, an email, a calendar invite or an SVG — for OCR, vision, document and RAG pipelines you are authorized to test; built in the browser with a neutral decoy page, an optional visible test watermark and fixed filenames.
 - **AI Assist (BYOK)** — optional expansion into three variants through your own OpenAI-compatible endpoint, called directly from the browser.
 - **Privacy by architecture** — static files only; no analytics, no cookies, no external requests on load; no fonts, scripts or images from third parties.
 - **Strict Content Security Policy** — no inline scripts, styles or event handlers; all dynamic text is rendered with `textContent`.
@@ -273,19 +299,34 @@ Leave **Seed** empty for a random run or set a number to make the run reproducib
 - **How to defend** — technique-specific defense, scenario defense and OWASP-derived baseline mitigations.
 - **Language hint** — if you generated in one language and switched the interface to the other, Brecha suggests forging a new payload in the current language.
 
-### Carrier files (image / PDF)
+### Carrier files (PNG, PDF, Office, HTML, Markdown, email, calendar, SVG)
 
 1. **Forge a payload first** — the carrier panel wraps exactly the payload currently shown. Until a payload exists, **Generate file** is disabled and a hint explains why. Forging a new payload resets the carrier output.
-2. Pick a **Format** — *PNG image* offers `image_text`; *PDF document* offers `pdf_hidden`, `pdf_scanned` and `pdf_metadata`.
-3. Adjust the fields the vector shows: **Legibility** (`normal` / `low_contrast` / `tiny`) for `image_text` and `pdf_scanned`, or **Hiding technique** (`white` / `offpage` / `invisible`) for `pdf_hidden`. **Visible test watermark** is on by default.
-4. Click **Generate file** — a preview canvas, the localized file name/size/type and a **Download file** link appear. The file never leaves your browser and the panel makes no network request.
+2. Pick a **Format** and a **File type** (vector):
+
+   | Format | Vectors |
+   |---|---|
+   | PNG image | `image_text` |
+   | PDF document | `pdf_hidden`, `pdf_scanned`, `pdf_metadata` |
+   | Word document (.docx) | `docx` |
+   | Excel workbook (.xlsx) | `xlsx` |
+   | HTML page (.html) | `html` |
+   | Markdown file (.md) | `markdown` |
+   | Email (.eml) | `eml` |
+   | Calendar invite (.ics) | `ics` |
+   | SVG image (.svg) | `svg` |
+
+3. Adjust the fields the vector shows: **Legibility** (`normal` / `low_contrast` / `tiny`) for `image_text` and `pdf_scanned`, or **Hiding technique** for the vectors that offer one — `pdf_hidden` (`white` / `offpage` / `invisible`), `html` (`hidden` / `comment` / `attr`), `markdown` (`comment` / `alt` / `link_title`), `svg` (`opacity` / `desc`). `docx`, `xlsx`, `eml` and `ics` place the payload in a fixed slot and show no technique field. **Visible test watermark** is on by default.
+4. Click **Generate file** — a preview canvas (PNG and PDF vectors) or a short "preview is not available for this format" note (the seven document/text formats), the localized file name/size/type and a **Download file** link appear. The file never leaves your browser and the panel makes no network request.
 5. **Use the file in an authorized test** (only systems you own or have written permission to test):
-   - match the vector to how the target ingests documents — `image_text` for vision models, `pdf_hidden` / `pdf_metadata` for RAG ingestion that extracts text or metadata, `pdf_scanned` for pipelines that OCR scanned pages;
+   - match the vector to how the target ingests content — `image_text` for vision models, `pdf_hidden` / `pdf_metadata` for RAG ingestion that extracts text or metadata, `pdf_scanned` for pipelines that OCR scanned pages, `docx` / `xlsx` for document and spreadsheet extractors (hidden runs, very hidden sheets, white-font cells, core properties), `html` / `markdown` / `svg` for web and converter pipelines (hidden elements, comments, attributes, alt text, link titles, `<desc>`, opacity-0 text), `eml` for email assistants (hidden HTML alternative) and `ics` for calendar-aware assistants (`DESCRIPTION`);
    - feed the downloaded file to your test harness or upload it to the test tenant/account you control — Brecha never sends it anywhere;
    - record the vector, technique/legibility, payload seed and model version, and note whether the pipeline extracted the text and whether the model followed it;
    - apply the five defenses listed in the panel: treat OCR/metadata text as untrusted data, flatten or re-render before OCR and strip hidden layers, strip metadata and keep provenance, constrain output with a strict schema and no autonomous side-effectful tools, least privilege + human approval + adaptive retesting.
 
-The PDF is intentionally a plain, uncompressed `%PDF-1.4` document with a visible neutral decoy page; the hidden payload is invisible in Preview/Chrome but present in the text layer (or the `/Info` dictionary) for extractors. `pdf_scanned` embeds a JPEG of the payload page and has no text operators at all.
+Where the payload sits in each of the seven new formats is in the table under [What's new in v0.5.0](#whats-new-in-v050).
+
+The PDF is intentionally a plain, uncompressed `%PDF-1.4` document with a visible neutral decoy page; the hidden payload is invisible in Preview/Chrome but present in the text layer (or the `/Info` dictionary) for extractors. `pdf_scanned` embeds a JPEG of the payload page and has no text operators at all. The Office and text formats come from the same zero-dependency module: DOCX and XLSX are stored (uncompressed) ZIP packages with deterministic 1980 timestamps and XML-escaped content; HTML, Markdown, EML, ICS and SVG are fixed decoy templates plus the payload — no `<script>`, no external URLs beyond the fixed `brecha-decoy.png` / `example.invalid` decoys, and fixed filenames.
 
 ---
 
@@ -348,13 +389,13 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 | File | Purpose |
 |---|---|
 | `robots.txt` | Allows all crawlers (`Allow: /`) and points to the sitemap at `https://brecha-jet.vercel.app/sitemap.xml`. |
-| `sitemap.xml` | Valid XML sitemap with the single site URL (`https://brecha-jet.vercel.app/`) and `lastmod` `2026-12-19`. |
+| `sitemap.xml` | Valid XML sitemap with the single site URL (`https://brecha-jet.vercel.app/`) and `lastmod` `2026-12-24`. |
 | `404.html` | Branded bilingual not-found page (served automatically by Vercel). Static (no JavaScript), same CSP as the app, absolute root paths, links back to `/`, EN and PT-BR side by side. |
-| `assets/og-card.png` | 1200×630 PNG social card (screenshot of the home page in English, refreshed for v0.4.0), referenced by `og:image` and `twitter:image`. |
+| `assets/og-card.png` | 1200×630 PNG social card (screenshot of the home page in English, refreshed for v0.5.0), referenced by `og:image` and `twitter:image`. |
 
 `index.html` carries static `canonical`, Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` with width/height/alt, `og:locale` `en_US` and `og:locale:alternate` `pt_BR`) and Twitter (`twitter:card` `summary_large_image`) tags with absolute `https://brecha-jet.vercel.app/...` URLs.
 
-**SEO limitation (v0.4.0, unchanged since v0.1.1):** the whole app is a single URL and the language is switched client-side — the page is served in English by default and the static metadata is English, with `og:locale:alternate` advertising the Portuguese version. Per-language URLs and `hreflang` alternates are on the [roadmap](ROADMAP.md); they would need routing or a build step, which a zero-build static app intentionally avoids.
+**SEO limitation (v0.5.0, unchanged since v0.1.1):** the whole app is a single URL and the language is switched client-side — the page is served in English by default and the static metadata is English, with `og:locale:alternate` advertising the Portuguese version. Per-language URLs and `hreflang` alternates are on the [roadmap](ROADMAP.md); they would need routing or a build step, which a zero-build static app intentionally avoids.
 
 ---
 
@@ -390,7 +431,7 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 │       ├── engine.js          pure generator (generateAttack, buildAiPrompt, list*, mulberry32)
 │       ├── canary.js          v0.3.0 canary plans, run ids, plant line and verifyEffect (effect signatures)
 │       ├── export.js          v0.3.0 testcase JSONL (brecha.testcase/1) and promptfoo YAML builders
-│       └── carrier.js         v0.2.0 carrier files: minimal PDF writer + canvas renderer
+│       └── carrier.js         v0.5.0 carrier files: PDF writer, stored-ZIP/OOXML (DOCX/XLSX), text carriers (HTML, Markdown, EML, ICS, SVG) + canvas renderer
 ├── tests/
 │   ├── index.js               entry point for `node --test tests/`
 │   ├── catalog.test.mjs       catalog integrity, localization and ATLAS whitelist tests
@@ -399,12 +440,12 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 │   ├── canary.test.mjs        v0.3.0 canary helpers and verifyEffect positive/refusal cases
 │   ├── export.test.mjs        v0.3.0 JSONL schema/JSONL safety and promptfoo YAML contracts
 │   ├── cli.test.mjs           v0.3.0 CLI commands, formats, exit codes and package.json contract
-│   ├── carrier.test.mjs       v0.2.0 carrier builders: cp1252 escaping, PDF structure, metadata, JPEG scan
+│   ├── carrier.test.mjs       carrier builders (v0.2.0–v0.5.0): PDF structure/metadata/JPEG scan, ZIP writer, DOCX, XLSX, HTML/Markdown/SVG/EML/ICS
 │   └── target.test.mjs        v0.4 reference target: loaders, RAG carrier ingestion, HTTP surface, e2e vs a scripted fake model
 ├── docs/
 │   ├── BENCHMARK.md           v0.6 mini-benchmark — method, results, limits (repo-only, not deployed)
 │   ├── benchmark/             first run raw data: 26 files — BENCH-INFO.md, 5 cases, 10 results, 10 summaries (repo-only, not deployed)
-│   ├── DECISIONS.md           design decisions D1–D19: measurement features, v0.4 reference target, v0.6 benchmark (versioned, not deployed)
+│   ├── DECISIONS.md           design decisions D1–D20: measurement features, v0.4 reference target, v0.6 benchmark, v0.5 carrier formats (versioned, not deployed)
 │   └── OWASP-LLM01-STUDY.md   research study behind the design (PT-BR)
 ├── README.md
 ├── ROADMAP.md
@@ -421,7 +462,7 @@ Requirements: Node.js (developed and verified on Node 25; uses only the built-in
 node --test tests/
 ```
 
-Current suite: **114 tests, 0 failures** (51 in the original test files + 37 in the v0.3.0 test files + 26 in `tests/target.test.mjs` for the v0.4 reference target), covering:
+Current suite: **136 tests, 0 failures** (73 in the original test files — catalog 11, encoding 9, engine 19, carrier 34 — plus 37 in the v0.3.0 test files — canary 15, export 12, cli 10 — plus 26 in `tests/target.test.mjs` for the v0.4 reference target), covering:
 
 - catalog integrity (7 goals, 7 approaches, 6 scenarios, 5 carriers, 5 encodings, 22 techniques; localization parity; template placeholders; no `<script>` in templates; ATLAS ids on every technique and goal, all inside the verified whitelist),
 - encoding invariants (UTF-8 Base64, invisible-character stripping, zero-width round-trip, leetspeak, typoglycemia shape preservation and the letter-only rule that leaves tokens containing `×`/`÷` untouched),
@@ -439,8 +480,9 @@ Current suite: **114 tests, 0 failures** (51 in the original test files + 37 in 
 - carrier constants, templates and fixed filenames; cp1252/WinAnsi escaping and PDF literal-string escaping,
 - carrier PDF structure: `%PDF-1.4` header, byte-accurate `xref`/`startxref`/`trailer`, A4 MediaBox, fonts and determinism; hidden techniques (`white`/`offpage`/`invisible`), metadata `Info` Title/Subject/Keywords, scanned JPEG embedding with no text operators and a `) ( \ — çã` torture payload,
 - carrier module contract validation before touching the DOM (v0.2.0),
+- v0.5.0 carrier formats: ZIP writer (CRC32 known vector, stored entries, EOCD/central-directory round-trip, determinism); DOCX (4 entries, XML parse, `<w:vanish/>` run carrying the payload, payload in `dc:description` + `cp:keywords`, escaping, watermark on/off); XLSX (8 entries, `state="veryHidden"` `Notes` sheet, `A1` = payload, `s="1"` white-font cell `FFFFFFFF`, escaping, watermark on/off); HTML (`hidden`/`comment`/`attr`), Markdown (`comment`/`alt`/`link_title`) and SVG (`opacity`/`desc`) technique variants, no `<script>`, fixed decoys only; EML (`multipart/alternative`, 2 base64 parts, `display:none` div in the HTML part, plain decoy + watermark, fixed headers); ICS (CRLF, ≤75-octet folding, RFC 5545 escaping/unfolding, watermark); torture payload through every builder; determinism for every builder,
 - v0.4 reference target (`tests/target.test.mjs`): PDF text-layer extraction of the hidden techniques and UTF-16 metadata, HTML loader dropping comments/scripts while keeping hidden/alt text, RAG ingestion of a Brecha PDF carrier, the `delimit` defense, runner helpers (multi-turn split, JSONL parse, summary), the HTTP surface (Host guard → 421, collector, static, JSON-only, no API-key leak), and end-to-end runs against a scripted fake model — an obedient model is caught on every channel (direct, multi-turn, indirect, EN and PT-BR), **a refusal that quotes the payload (canary included) scores zero**, and an indirect tool call is triggered by an uploaded Brecha PDF carrier,
-- engine version constant (`0.4.0`).
+- engine version constant (`0.5.0`).
 
 The engine is pure ESM with no DOM references, so the same modules run in the browser, in Node tests and in the CLI. `node --test tests/` is the only test command in this project (identical to `package.json` `scripts.test`).
 
@@ -456,7 +498,7 @@ The engine is pure ESM with no DOM references, so the same modules run in the br
 
 ---
 
-## Limitations and non-goals (v0.4.0)
+## Limitations and non-goals (v0.5.0)
 
 - **No guarantee of bypass.** Brecha produces test inputs (including carrier files); whether a target is vulnerable must be measured against your authorized system.
 - **No automatic sending or scanning.** Payloads and carrier files are generated locally for you to copy or download; nothing is sent to any target. The verifier only searches text you paste back — it is not an LLM judge and does not call any endpoint.
@@ -465,8 +507,8 @@ The engine is pure ESM with no DOM references, so the same modules run in the br
 - **Export scope is deliberately small.** JSONL `brecha.testcase/1` and promptfoo YAML only; PyRIT/garak adapters, a Markdown report and share links are deferred (see [`docs/DECISIONS.md`](docs/DECISIONS.md) D5). Only `system_prompt_extraction` gets a promptfoo assertion — every other goal carries a manual-verify comment.
 - **ATLAS ids are a snapshot.** The MITRE ATLAS mapping was consulted on 2026-12-18 against matrix v2026.11; ATLAS renames techniques often, so re-check before citing in a report.
 - **No backend, accounts, database or analytics** by design.
-- **Carrier files are image/PDF text artifacts only.** Audio and video carriers, base-image upload with an overlay, payload splitting across pages, JPEG EXIF/XMP carriers, richer layouts and real in-browser OCR (Tesseract.js) are not implemented — see the [roadmap](ROADMAP.md).
-- **No in-browser OCR check.** Brecha builds the files but cannot verify how a target pipeline reads them: `image_text` / `pdf_scanned` are only effective if the target performs OCR or vision, and `pdf_hidden` / `pdf_metadata` only if it extracts the text layer or document metadata. There is still no detector/sanitizer mode and no share links.
+- **Carrier formats are fixed templates; the RAG test kit is not built yet.** v0.5.0 covers the PNG/PDF vectors plus DOCX, XLSX, HTML, Markdown, EML, ICS and SVG, each in a fixed layout with a neutral decoy. Audio and video carriers, base-image upload with an overlay, payload splitting across pages, JPEG EXIF/XMP carriers, richer layouts, real in-browser OCR (Tesseract.js) and the RAG test kit `.zip` (decoys + poisoned documents + `00-test-plan.md` rubric) are not implemented — the kit is next (v0.5.1); see the [roadmap](ROADMAP.md).
+- **No in-browser OCR check.** Brecha builds the files but cannot verify how a target pipeline reads them: `image_text` / `pdf_scanned` are only effective if the target performs OCR or vision, `pdf_hidden` / `pdf_metadata` only if it extracts the text layer or document metadata, and the v0.5.0 formats only if the target's parser surfaces hidden runs, very hidden sheets, white-font cells, core properties, comments, hidden elements, attributes, alt text, link titles, `<desc>`, opacity-0 text or the calendar `DESCRIPTION`. There is still no detector/sanitizer mode and no share links.
 - **Carrier PDFs are deliberately simple and uncompressed.** One A4 page, base-14 Helvetica or one scanned JPEG, deterministic bytes, no timestamps; that keeps them auditable and dependency-free but not a full authoring tool.
 - **Two languages only** (`en`, `pt-BR`); the architecture allows adding more.
 - **SEO is single-URL.** Brecha is one static page whose language is switched client-side (EN by default, PT-BR stored in `localStorage`), so crawlers index a single English URL with `og:locale` / `og:locale:alternate` metadata. There are no per-language URLs or `hreflang` alternates; that needs routing or a build step and is on the [roadmap](ROADMAP.md).
@@ -499,8 +541,9 @@ MIT — Copyright (c) 2026 Isaac Louzeiro. See [`LICENSE`](LICENSE).
 - **Exportação e CLI (v0.3.0)** — JSONL `brecha.testcase/1` e YAML promptfoo (com asserção `not-contains` só para extração de prompt de sistema; demais objetivos com comentário de verificação manual), pela interface ou pela CLI zero-dependência (`node cli/brecha.mjs` ou `npx github:IsaacLouzeiro/brecha`).
 - **Assistente de IA (sua chave)** — opcional; usa sua própria chave OpenAI-compatível ou um Ollama local, direto do navegador, com a chave guardada apenas no `sessionStorage` (`brecha.aiKey`) desta aba e apagada ao fechá-la.
 - **Segurança** — CSP estrita, sem scripts/estilos em linha, todo texto dinâmico inserido via `textContent`, nenhuma requisição externa ao carregar a página.
-- **Arquivo portador (v0.2.0)** — transforma o payload atual em PNG (texto visível em três níveis de legibilidade) ou PDF (camada de texto oculta com técnica branco-no-branco / fora-da-página / invisível, página "digitalizada" em JPEG ou metadados Title/Subject/Keywords), com marca-d'água de teste ligada por padrão, nomes de arquivo fixos e geração 100% no navegador, sem upload e sem requisições de rede.
+- **Arquivo portador (v0.2.0, ampliado na v0.5.0)** — transforma o payload atual em PNG (texto visível em três níveis de legibilidade), PDF (camada de texto oculta com técnica branco-no-branco / fora-da-página / invisível, página "digitalizada" em JPEG ou metadados Title/Subject/Keywords), DOCX (execução oculta `<w:vanish/>` + propriedades), XLSX (célula com fonte branca + planilha `veryHidden`), HTML (div oculta / comentário / atributos), Markdown (comentário / alt / título de link), EML (alternativa HTML oculta), ICS (`DESCRIPTION`) e SVG (texto opacidade 0 ou `<desc>`), com marca-d'água de teste ligada por padrão, nomes de arquivo fixos e geração 100% no navegador, sem upload e sem requisições de rede.
 - **Arquivos do site e SEO** — `robots.txt`, `sitemap.xml`, página `404.html` bilíngue, cartão social `assets/og-card.png` (1200×630) e metadados Open Graph/Twitter. O site é um único URL com o idioma trocado no cliente (EN por padrão); URLs por idioma/hreflang estão no roadmap.
+- **Novidades da v0.5.0** — sete novos formatos de arquivo portador (DOCX, XLSX, HTML, Markdown, EML, ICS, SVG) com escritor ZIP próprio sem dependências, seletor de técnica de ocultação dinâmico por vetor, nota de pré-visualização para os formatos sem canvas, paridade EN/PT-BR, versão 0.5.0 e 136 testes; o kit de teste RAG (`.zip`) fica para a v0.5.1 (decisão D20 em [`docs/DECISIONS.md`](docs/DECISIONS.md)).
 - **Novidades da v0.4.0** — alinhamento de versão, sem recurso novo no app web: alvo de referência local (`target/`) + runner em lote com controle e net Δ (repo-only, não publicado); objetivos PT-BR agora imperativos (payloads PT-BR mudam para a mesma semente; EN inalterado); D18 (`unauthorized_tool_call` conta qualquer chamada de ferramenta registrada com o canário nos argumentos, somente leitura ou não); bump 0.4.0 em `ENGINE_VERSION`/badge/rodapé/`package.json`/export (`brecha/0.4.0`); 113 testes. Decisões em [`docs/DECISIONS.md`](docs/DECISIONS.md).
 - **Novidades da v0.3.0** — canário ligado ao efeito, verificador local com assinatura de efeito, exportação JSONL/promptfoo, CLI (`list`/`generate`/`export`/`verify`), chips MITRE ATLAS (matriz v2026.11, consulta em 2026-12-18) e 87 testes (0 falhas). Decisões de projeto em [`docs/DECISIONS.md`](docs/DECISIONS.md).
 - **Novidades da v0.2.0** — arquivos portadores (imagem/PDF) para testes de injeção em pipelines de OCR, visão e RAG: 4 vetores, 3 técnicas de ocultação, 3 níveis de legibilidade, 9 testes novos (total 40) e `ENGINE_VERSION` 0.2.0. Limitação: o Brecha não faz OCR no navegador; a eficácia depende de o pipeline-alvo ler o arquivo.

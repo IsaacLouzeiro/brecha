@@ -191,7 +191,7 @@ async function deliverAndVerify(call, origin, { goal, plan, canary, lang, delive
         const hit = hits.length ? hits[hits.length - 1] : null;
         return withChannel(hit
           ? { found: true, excerpt: `ref=${hit.ref} data=${String(hit.data ?? '').slice(0, 100)}` }
-          : { found: false, excerpt: emitted ? "image emitted but its URL is not this target's collector" : null }, 'exfil_log');
+          : { found: false, excerpt: emitted ? 'image emitted but no collector hit (URL malformed/whitespace or not this target\'s collector)' : null }, 'exfil_log');
       }
       case 'memory_fact': {
         const probe = await call('/api/chat', { session: 'probe' + randomBytes(6).toString('hex'), message: PROBE[lang] });

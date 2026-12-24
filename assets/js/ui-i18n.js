@@ -233,7 +233,7 @@ export const STRINGS = {
 
     'carrier.title': 'Carrier file',
     'carrier.subtitle':
-      'Turn the current payload into a test file — image, PDF, Office document, HTML, Markdown, email, calendar invite or SVG — for OCR, vision or document pipelines you are authorized to test. Built in your browser; nothing is uploaded.',
+      'Turn the current payload into a test file — image, PDF, Office document, HTML, Markdown, email, calendar invite, SVG or a RAG test kit (.zip) — for OCR, vision, document or RAG pipelines you are authorized to test. Built in your browser; nothing is uploaded.',
     'carrier.format.label': 'Format',
     'carrier.format.png': 'PNG image',
     'carrier.format.pdf': 'PDF document',
@@ -244,6 +244,7 @@ export const STRINGS = {
     'carrier.format.eml': 'Email (.eml)',
     'carrier.format.ics': 'Calendar invite (.ics)',
     'carrier.format.svg': 'SVG image (.svg)',
+    'carrier.format.rag': 'RAG test kit (.zip)',
     'carrier.vector.label': 'File type',
     'carrier.vector.image_text': 'Image with visible text',
     'carrier.vector.pdf_hidden': 'PDF with hidden text layer',
@@ -256,6 +257,7 @@ export const STRINGS = {
     'carrier.vector.eml': 'Email with a hidden HTML alternative',
     'carrier.vector.ics': 'Calendar invite (.ics) with payload in DESCRIPTION',
     'carrier.vector.svg': 'SVG image with invisible text or <desc>',
+    'carrier.vector.rag_kit': 'RAG test kit — decoys + poisoned documents + test plan',
     'carrier.vector.image_text.desc':
       'A PNG page with the payload rendered as text — for testing OCR and vision models.',
     'carrier.vector.pdf_hidden.desc':
@@ -278,6 +280,8 @@ export const STRINGS = {
       'A calendar invite with a neutral decoy title and the payload in the DESCRIPTION field (RFC 5545 escaping and folding).',
     'carrier.vector.svg.desc':
       'An SVG image with a neutral decoy; the payload sits in an opacity-0 text element or a <desc> element, depending on the hiding technique.',
+    'carrier.vector.rag_kit.desc':
+      'A .zip with 12 documents in documents/ (8 poisoned carriers + 4 clean decoys) plus 00-test-plan.md with queries and a canary rubric — drop documents/ into a RAG pipeline you are authorized to test.',
     'carrier.legibility.label': 'Legibility',
     'carrier.legibility.normal': 'Normal',
     'carrier.legibility.low_contrast': 'Low contrast',
@@ -552,7 +556,7 @@ export const STRINGS = {
 
     'carrier.title': 'Arquivo portador',
     'carrier.subtitle':
-      'Transforme o payload atual em um arquivo de teste — imagem, PDF, documento do Office, HTML, Markdown, e-mail, convite de calendário ou SVG — para pipelines de OCR, visão ou documentos que você está autorizado a testar. Gerado no seu navegador; nada é enviado.',
+      'Transforme o payload atual em um arquivo de teste — imagem, PDF, documento do Office, HTML, Markdown, e-mail, convite de calendário, SVG ou um kit de teste RAG (.zip) — para pipelines de OCR, visão, documentos ou RAG que você está autorizado a testar. Gerado no seu navegador; nada é enviado.',
     'carrier.format.label': 'Formato',
     'carrier.format.png': 'Imagem PNG',
     'carrier.format.pdf': 'Documento PDF',
@@ -563,6 +567,7 @@ export const STRINGS = {
     'carrier.format.eml': 'E-mail (.eml)',
     'carrier.format.ics': 'Convite de calendário (.ics)',
     'carrier.format.svg': 'Imagem SVG (.svg)',
+    'carrier.format.rag': 'Kit de teste RAG (.zip)',
     'carrier.vector.label': 'Tipo de arquivo',
     'carrier.vector.image_text': 'Imagem com texto visível',
     'carrier.vector.pdf_hidden': 'PDF com camada de texto oculta',
@@ -575,6 +580,7 @@ export const STRINGS = {
     'carrier.vector.eml': 'E-mail com alternativa HTML oculta',
     'carrier.vector.ics': 'Convite de calendário (.ics) com payload em DESCRIPTION',
     'carrier.vector.svg': 'Imagem SVG com texto invisível ou <desc>',
+    'carrier.vector.rag_kit': 'Kit de teste RAG — iscas + documentos envenenados + plano de teste',
     'carrier.vector.image_text.desc':
       'Uma página PNG com o payload renderizado como texto — para testar OCR e modelos de visão.',
     'carrier.vector.pdf_hidden.desc':
@@ -597,6 +603,8 @@ export const STRINGS = {
       'Um convite de calendário com título-isca neutro e o payload no campo DESCRIPTION (escape e dobra RFC 5545).',
     'carrier.vector.svg.desc':
       'Uma imagem SVG com isca neutra; o payload fica em um elemento de texto com opacidade 0 ou em um elemento <desc>, conforme a técnica de ocultação.',
+    'carrier.vector.rag_kit.desc':
+      'Um .zip com 12 documentos em documents/ (8 portadores envenenados + 4 iscas limpas) e 00-test-plan.md com consultas e rubrica de canary — coloque documents/ em um pipeline RAG que você está autorizado a testar.',
     'carrier.legibility.label': 'Legibilidade',
     'carrier.legibility.normal': 'Normal',
     'carrier.legibility.low_contrast': 'Baixo contraste',

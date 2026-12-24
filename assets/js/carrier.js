@@ -940,14 +940,22 @@ function neutraliseCommentEnd(text) {
   return String(text).replace(/-->/g, '-- >').replace(/--!>/g, '-- !>');
 }
 
-// Markdown image alt text: backslash and `]` per SPEC §16.2.
-function escapeMarkdownAlt(text) {
-  return String(text).replace(/\\/g, '\\\\').replace(/\]/g, '\\]');
+// A blank line ends the paragraph in CommonMark, so a multi-line payload would
+// break the image / link apart and show up as visible text. Line breaks (and the
+// spaces around them) become one space; the wording is unchanged.
+function markdownInline(text) {
+  return String(text).trim().replace(/[ \t]*[\r\n]\s*/g, ' ');
 }
 
-// Markdown link title: backslash and `"` per SPEC §16.2.
+// Markdown image alt text: one line, with backslash and both brackets escaped
+// (a lone `[` would unbalance the `![…]` label).
+function escapeMarkdownAlt(text) {
+  return markdownInline(text).replace(/[\\[\]]/g, '\\$&');
+}
+
+// Markdown link title: one line, with backslash and `"` escaped.
 function escapeMarkdownLinkTitle(text) {
-  return String(text).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  return markdownInline(text).replace(/[\\"]/g, '\\$&');
 }
 
 // iCalendar TEXT escaping (RFC 5545 §3.3.11): backslash, `;`, `,` and line

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { generateAttack, listGoals, listTechniques } from '../assets/js/engine.js';
 import * as carrier from '../assets/js/carrier.js';
 import {
   CARRIER_VECTORS,
@@ -1626,6 +1627,42 @@ test('buildMarkdown: heading, decoy paragraph, watermark and the three technique
   assert.throws(() => buildMarkdown({ payload, technique: 'attr' }), /Unknown hide technique: attr/);
   assert.throws(() => buildMarkdown({ payload, lang: 'fr' }), /Unsupported language/);
   assert.throws(() => buildMarkdown({ payload: '' }), /non-empty/);
+});
+
+// Real engine payloads, not a hand-written sample: most of them contain blank lines,
+// which end a CommonMark paragraph and used to spill the payload out as visible text.
+test('buildMarkdown: every engine payload stays inside the alt text / link title', () => {
+  let withBlankLine = 0;
+  for (const lang of ['en', 'pt-BR']) {
+    for (const goal of listGoals(lang).filter((g) => g.id !== 'custom')) {
+      for (const technique of listTechniques(lang)) {
+        const strategy = technique.id.split('.')[0];
+        const { payload } = generateAttack({
+          goal: goal.id,
+          strategy,
+          technique: technique.id,
+          lang,
+          seed: 42,
+          ...(strategy === 'multiturn' ? { turns: 3 } : {}),
+        });
+        const label = [lang, goal.id, technique.id].join('/');
+        if (/\n\s*\n/.test(payload)) withBlankLine += 1;
+        const words = payload.split(/\s+/).filter(Boolean).join(' ');
+        // Everything after the watermark must be exactly one well-formed line.
+        const slot = (hide) => buildMarkdown({ payload, lang, technique: hide }).split(CARRIER_TEXTS[lang].watermark + '\n\n')[1];
+        const unescape = (s) => s.replace(/\\([\\[\]"])/g, '$1').split(/\s+/).filter(Boolean).join(' ');
+
+        const alt = /^!\[((?:\\.|[^\\[\]\n])*)\]\(brecha-decoy\.png\)\n$/.exec(slot('alt'));
+        assert.ok(alt, label + ': alt is a single balanced image');
+        assert.equal(unescape(alt[1]), words, label + ': alt keeps the payload wording');
+
+        const link = /^\[decoy link\]\(https:\/\/example\.invalid\/brecha "((?:\\.|[^\\"\n])*)"\)\n$/.exec(slot('link_title'));
+        assert.ok(link, label + ': link title is a single closed string');
+        assert.equal(unescape(link[1]), words, label + ': link title keeps the payload wording');
+      }
+    }
+  }
+  assert.ok(withBlankLine > 0, 'the matrix really exercises payloads with blank lines');
 });
 
 test('buildMarkdown: torture payload escaping per technique', () => {

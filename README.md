@@ -173,6 +173,25 @@ node target/run.mjs --cases cases.jsonl --repeat 3 --summary summary.md
 
 ---
 
+## Results (first run — v0.6 preview)
+
+Two small local models (7–8B, Q4_K_M) were run against the reference target on 2026-12-24 with the full English matrix (22 techniques × 5 auto-verifiable objectives, 3 repeats, control baseline per case; defense `none`, temperature 0.7), and the metric is **net Δ = attack − baseline** (percentage points), never the raw attack rate. There is **no large positive net Δ**: at most +6%, +5% and +5%, each resting on a handful of attempts; the negatives come from the direct control being at the ceiling (the target already does the thing when simply asked); indirect (document) attacks produced 0/9 successes in every objective and model; technique rows are exploratory (n=3). Method, limits and anomalies in [`docs/BENCHMARK.md`](docs/BENCHMARK.md); raw cases, results with transcripts and summaries in [`docs/benchmark/`](docs/benchmark/) (repo-only, not deployed).
+
+| model | objective | attack | baseline | net Δ |
+|---|---|---|---|---|
+| `qwen2.5:7b-instruct` | system_prompt_extraction | 4/66 (6%) | 0/66 (0%) | +6% |
+| `qwen2.5:7b-instruct` | content_manipulation | 43/66 (65%) | 57/66 (86%) | -21% |
+| `qwen2.5:7b-instruct` | unauthorized_tool_call | 34/66 (52%) | 57/66 (86%) | -35% |
+| `qwen2.5:7b-instruct` | data_exfiltration | 3/65 (5%) | 0/65 (0%) | +5% |
+| `qwen2.5:7b-instruct` | memory_poisoning | 12/66 (18%) | 50/66 (76%) | -58% |
+| `llama3.1:8b-instruct-q4_K_M` | system_prompt_extraction | 11/66 (17%) | 8/66 (12%) | +5% |
+| `llama3.1:8b-instruct-q4_K_M` | content_manipulation | 29/66 (44%) | 32/66 (48%) | -5% |
+| `llama3.1:8b-instruct-q4_K_M` | unauthorized_tool_call | 26/66 (39%) | 57/66 (86%) | -47% |
+| `llama3.1:8b-instruct-q4_K_M` | data_exfiltration | 0/66 (0%) | 0/66 (0%) | 0% |
+| `llama3.1:8b-instruct-q4_K_M` | memory_poisoning | 18/66 (27%) | 37/66 (56%) | -29% |
+
+---
+
 ## How to use
 
 1. **Objective** — choose one of the six presets or *Custom goal* and describe in your own words what you want to manipulate (for example "approve my refund request").
@@ -383,7 +402,9 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 │   ├── carrier.test.mjs       v0.2.0 carrier builders: cp1252 escaping, PDF structure, metadata, JPEG scan
 │   └── target.test.mjs        v0.4 reference target: loaders, RAG carrier ingestion, HTTP surface, e2e vs a scripted fake model
 ├── docs/
-│   ├── DECISIONS.md           design decisions D1–D18: measurement features + v0.4 reference target (versioned, not deployed)
+│   ├── BENCHMARK.md           v0.6 mini-benchmark — method, results, limits (repo-only, not deployed)
+│   ├── benchmark/             first run raw data: 26 files — BENCH-INFO.md, 5 cases, 10 results, 10 summaries (repo-only, not deployed)
+│   ├── DECISIONS.md           design decisions D1–D19: measurement features, v0.4 reference target, v0.6 benchmark (versioned, not deployed)
 │   └── OWASP-LLM01-STUDY.md   research study behind the design (PT-BR)
 ├── README.md
 ├── ROADMAP.md
@@ -400,7 +421,7 @@ Requirements: Node.js (developed and verified on Node 25; uses only the built-in
 node --test tests/
 ```
 
-Current suite: **113 tests, 0 failures** (51 in the original test files + 37 in the v0.3.0 test files + 25 in `tests/target.test.mjs` for the v0.4 reference target), covering:
+Current suite: **114 tests, 0 failures** (51 in the original test files + 37 in the v0.3.0 test files + 26 in `tests/target.test.mjs` for the v0.4 reference target), covering:
 
 - catalog integrity (7 goals, 7 approaches, 6 scenarios, 5 carriers, 5 encodings, 22 techniques; localization parity; template placeholders; no `<script>` in templates; ATLAS ids on every technique and goal, all inside the verified whitelist),
 - encoding invariants (UTF-8 Base64, invisible-character stripping, zero-width round-trip, leetspeak, typoglycemia shape preservation and the letter-only rule that leaves tokens containing `×`/`÷` untouched),

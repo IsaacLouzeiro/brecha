@@ -49,10 +49,39 @@ const DEFAULTS = Object.freeze({
   technique: ''
 });
 
-// Carrier panel (v0.2.0): format → available vectors. Mirrors CARRIER_VECTORS in carrier.js.
+// Carrier panel (v0.5.0): format → available vectors. Mirrors CARRIER_VECTORS in carrier.js.
 const CARRIER_FORMAT_VECTORS = Object.freeze({
   png: Object.freeze(['image_text']),
-  pdf: Object.freeze(['pdf_hidden', 'pdf_scanned', 'pdf_metadata'])
+  pdf: Object.freeze(['pdf_hidden', 'pdf_scanned', 'pdf_metadata']),
+  docx: Object.freeze(['docx']),
+  xlsx: Object.freeze(['xlsx']),
+  html: Object.freeze(['html']),
+  markdown: Object.freeze(['markdown']),
+  eml: Object.freeze(['eml']),
+  ics: Object.freeze(['ics']),
+  svg: Object.freeze(['svg'])
+});
+
+// Hide techniques per vector. Mirrors CARRIER_VECTOR_TECHNIQUES in carrier.js;
+// the first item is the default. Vectors absent here have no technique chooser.
+const CARRIER_VECTOR_TECHNIQUES = Object.freeze({
+  pdf_hidden: Object.freeze(['white', 'offpage', 'invisible']),
+  html: Object.freeze(['hidden', 'comment', 'attr']),
+  markdown: Object.freeze(['comment', 'alt', 'link_title']),
+  svg: Object.freeze(['opacity', 'desc'])
+});
+
+// Carrier MIME → carrier.format.* key. Mirrors CARRIER_MIME in carrier.js.
+const CARRIER_MIME_FORMATS = Object.freeze({
+  'image/png': 'png',
+  'application/pdf': 'pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'text/html': 'html',
+  'text/markdown': 'markdown',
+  'message/rfc822': 'eml',
+  'text/calendar': 'ics',
+  'image/svg+xml': 'svg'
 });
 
 const state = {
@@ -1391,12 +1420,35 @@ function populateCarrierVectors() {
   select.value = vectors.includes(previous) ? previous : vectors[0];
 }
 
+function carrierTechniquesForVector(vector) {
+  return Object.prototype.hasOwnProperty.call(CARRIER_VECTOR_TECHNIQUES, vector)
+    ? CARRIER_VECTOR_TECHNIQUES[vector]
+    : null;
+}
+
+// Rebuilds the hiding-technique options for the current vector (the select is
+// never static): first entry is the default, the previous choice is kept when
+// it still belongs to the vector, and the option labels follow `state.lang`.
+function populateCarrierHideOptions(vector, techniques) {
+  const select = $('carrier-hide');
+  if (!select) return;
+  const previous = select.value;
+  select.replaceChildren();
+  if (!techniques || !techniques.length) return;
+  for (const technique of techniques) {
+    select.append(optionEl(technique, t(state.lang, 'carrier.hide.' + technique)));
+  }
+  select.value = techniques.includes(previous) ? previous : techniques[0];
+}
+
 function syncCarrierConditionalFields() {
   const vector = $('carrier-vector').value;
   const help = $('carrier-vector-help');
   if (help) help.textContent = vector ? t(state.lang, 'carrier.vector.' + vector + '.desc') : '';
   setVisible($('carrier-legibility-field'), vector === 'image_text' || vector === 'pdf_scanned');
-  setVisible($('carrier-hide-field'), vector === 'pdf_hidden');
+  const techniques = carrierTechniquesForVector(vector);
+  populateCarrierHideOptions(vector, techniques);
+  setVisible($('carrier-hide-field'), Boolean(techniques && techniques.length));
 }
 
 function syncCarrierFromFormat() {
@@ -1435,7 +1487,11 @@ function formatCarrierKb(bytes) {
 }
 
 function carrierTypeLabel(mime) {
-  return t(state.lang, mime === 'image/png' ? 'carrier.format.png' : 'carrier.format.pdf');
+  const format = Object.prototype.hasOwnProperty.call(CARRIER_MIME_FORMATS, mime)
+    ? CARRIER_MIME_FORMATS[mime]
+    : null;
+  // Unknown MIME → show the raw type rather than mislabel the file.
+  return format ? t(state.lang, 'carrier.format.' + format) : String(mime);
 }
 
 // Rewrites the localized file-info line (and the preview canvas label) for the
@@ -1480,6 +1536,7 @@ function resetCarrierOutput() {
   state.carrierMeta = null;
   const slot = $('carrier-preview-slot');
   if (slot) slot.replaceChildren();
+  setVisible($('carrier-preview-none'), false);
   const info = $('carrier-file-info');
   if (info) info.textContent = '';
   const link = $('carrier-download-link');
@@ -1522,8 +1579,15 @@ async function handleCarrierGenerate() {
       mime: artifact.mime
     };
 
+    // OOXML / text carriers return `previewCanvas: null`: clear the slot and
+    // show the "preview not available" note instead of a misleading canvas.
     const slot = $('carrier-preview-slot');
-    if (slot) slot.replaceChildren(artifact.previewCanvas);
+    const previewCanvas = artifact.previewCanvas || null;
+    if (slot) {
+      slot.replaceChildren();
+      if (previewCanvas) slot.append(previewCanvas);
+    }
+    setVisible($('carrier-preview-none'), !previewCanvas);
 
     const link = $('carrier-download-link');
     if (link) {

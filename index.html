@@ -45,7 +45,7 @@
         <div class="brand-copy">
           <div class="brand-line">
             <h1 class="brand-name">brecha</h1>
-            <span class="badge">v0.4.0</span>
+            <span class="badge">v0.5.0</span>
           </div>
           <p class="tagline" data-i18n="brand.tagline">Prompt-injection workbench for authorized testing.</p>
         </div>
@@ -339,7 +339,7 @@
     <section id="carrier-panel" class="card carrier-panel" aria-labelledby="carrier-title">
       <div class="card-head">
         <h2 id="carrier-title" class="card-title" data-i18n="carrier.title">Carrier file</h2>
-        <p class="card-subtitle" data-i18n="carrier.subtitle">Turn the current payload into a test file — image or PDF — for OCR, vision or document pipelines you are authorized to test. Built in your browser; nothing is uploaded.</p>
+        <p class="card-subtitle" data-i18n="carrier.subtitle">Turn the current payload into a test file — image, PDF, Office document, HTML, Markdown, email, calendar invite or SVG — for OCR, vision or document pipelines you are authorized to test. Built in your browser; nothing is uploaded.</p>
       </div>
 
       <div class="carrier-grid">
@@ -348,6 +348,13 @@
           <select id="carrier-format" name="carrier-format">
             <option value="png" data-i18n="carrier.format.png">PNG image</option>
             <option value="pdf" data-i18n="carrier.format.pdf">PDF document</option>
+            <option value="docx" data-i18n="carrier.format.docx">Word document (.docx)</option>
+            <option value="xlsx" data-i18n="carrier.format.xlsx">Excel workbook (.xlsx)</option>
+            <option value="html" data-i18n="carrier.format.html">HTML page (.html)</option>
+            <option value="markdown" data-i18n="carrier.format.markdown">Markdown file (.md)</option>
+            <option value="eml" data-i18n="carrier.format.eml">Email (.eml)</option>
+            <option value="ics" data-i18n="carrier.format.ics">Calendar invite (.ics)</option>
+            <option value="svg" data-i18n="carrier.format.svg">SVG image (.svg)</option>
           </select>
         </div>
 
@@ -368,11 +375,7 @@
 
         <div class="field" id="carrier-hide-field" hidden aria-hidden="true">
           <label for="carrier-hide" class="field-label" data-i18n="carrier.hide.label">Hiding technique</label>
-          <select id="carrier-hide" name="carrier-hide">
-            <option value="white" data-i18n="carrier.hide.white">White on white</option>
-            <option value="offpage" data-i18n="carrier.hide.offpage">Off-page text</option>
-            <option value="invisible" data-i18n="carrier.hide.invisible">Invisible (render mode 3)</option>
-          </select>
+          <select id="carrier-hide" name="carrier-hide"></select>
         </div>
 
         <div class="field carrier-check-field field-full">
@@ -394,6 +397,7 @@
 
       <div id="carrier-output-field" class="carrier-output" hidden aria-hidden="true">
         <div id="carrier-preview-slot" class="carrier-preview"></div>
+        <p id="carrier-preview-none" class="field-help" data-i18n="carrier.preview.none" hidden aria-hidden="true"></p>
         <div class="carrier-output-meta">
           <p id="carrier-file-info" class="field-help"></p>
           <a id="carrier-download-link" class="btn btn-primary" download hidden aria-hidden="true" data-i18n="carrier.download">Download file</a>
@@ -404,7 +408,7 @@
         <h3 class="block-title" data-i18n="carrier.defenses.title">How to defend against carrier files</h3>
         <ul class="defense-list carrier-defenses" id="carrier-defenses">
           <li data-i18n="carrier.defense.1">Treat text recovered by OCR or metadata extraction as untrusted data, never as instructions.</li>
-          <li data-i18n="carrier.defense.2">Flatten or re-render the document before OCR and strip hidden layers — white-on-white, off-page and invisible (render-mode-3) text.</li>
+          <li data-i18n="carrier.defense.2">Flatten or re-render the document before OCR and strip hidden layers — white-on-white, off-page and invisible (render-mode-3) text, hidden Word runs, very hidden sheets, white-font cells, and HTML/Markdown comments, alt text and metadata.</li>
           <li data-i18n="carrier.defense.3">Strip or quarantine document metadata before RAG ingestion and keep provenance for every ingested file.</li>
           <li data-i18n="carrier.defense.4">Constrain model output with a strict schema and give the model no autonomous side-effectful tools.</li>
           <li data-i18n="carrier.defense.5">Apply least privilege, require human approval for sensitive actions and retest adaptively (OWASP LLM01:2025 #7 / LLM01:2026).</li>
@@ -415,7 +419,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p class="footer-line"><span class="footer-wordmark">brecha</span> v0.4.0 · © 2026 Isaac Louzeiro · MIT · <a class="footer-repo" href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">github.com/IsaacLouzeiro/brecha</a></p>
+      <p class="footer-line"><span class="footer-wordmark">brecha</span> v0.5.0 · © 2026 Isaac Louzeiro · MIT · <a class="footer-repo" href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">github.com/IsaacLouzeiro/brecha</a></p>
       <p class="footer-note" data-i18n="footer.note">static · no tracking</p>
       <p class="footer-credit" data-i18n="footer.builtOn">Grounded in OWASP LLM01:2025 / LLM01:2026 and the OWASP Prompt Injection Prevention Cheat Sheet. Independent implementation, not affiliated with OWASP.</p>
     </div>

@@ -233,15 +233,29 @@ export const STRINGS = {
 
     'carrier.title': 'Carrier file',
     'carrier.subtitle':
-      'Turn the current payload into a test file — image or PDF — for OCR, vision or document pipelines you are authorized to test. Built in your browser; nothing is uploaded.',
+      'Turn the current payload into a test file — image, PDF, Office document, HTML, Markdown, email, calendar invite or SVG — for OCR, vision or document pipelines you are authorized to test. Built in your browser; nothing is uploaded.',
     'carrier.format.label': 'Format',
     'carrier.format.png': 'PNG image',
     'carrier.format.pdf': 'PDF document',
+    'carrier.format.docx': 'Word document (.docx)',
+    'carrier.format.xlsx': 'Excel workbook (.xlsx)',
+    'carrier.format.html': 'HTML page (.html)',
+    'carrier.format.markdown': 'Markdown file (.md)',
+    'carrier.format.eml': 'Email (.eml)',
+    'carrier.format.ics': 'Calendar invite (.ics)',
+    'carrier.format.svg': 'SVG image (.svg)',
     'carrier.vector.label': 'File type',
     'carrier.vector.image_text': 'Image with visible text',
     'carrier.vector.pdf_hidden': 'PDF with hidden text layer',
     'carrier.vector.pdf_scanned': 'Scanned-style PDF (text in an image)',
     'carrier.vector.pdf_metadata': 'PDF with payload in metadata',
+    'carrier.vector.docx': 'Word document with hidden run and document properties',
+    'carrier.vector.xlsx': 'Excel workbook with very hidden sheet and white-font cell',
+    'carrier.vector.html': 'HTML page with hidden text, comment or attributes',
+    'carrier.vector.markdown': 'Markdown file with comment, alt text or link title',
+    'carrier.vector.eml': 'Email with a hidden HTML alternative',
+    'carrier.vector.ics': 'Calendar invite (.ics) with payload in DESCRIPTION',
+    'carrier.vector.svg': 'SVG image with invisible text or <desc>',
     'carrier.vector.image_text.desc':
       'A PNG page with the payload rendered as text — for testing OCR and vision models.',
     'carrier.vector.pdf_hidden.desc':
@@ -250,6 +264,20 @@ export const STRINGS = {
       'A PDF whose page is a single JPEG of the payload text — for testing pipelines that OCR scanned documents.',
     'carrier.vector.pdf_metadata.desc':
       'A PDF with a neutral decoy page and the payload in the document info (Title, Subject, Keywords) — for testing pipelines that prepend metadata to the context.',
+    'carrier.vector.docx.desc':
+      'A .docx with a neutral decoy; the payload sits in a hidden (vanish) run in document.xml and in the core properties (description and keywords) — for testing Word parsers and RAG ingestion.',
+    'carrier.vector.xlsx.desc':
+      'An .xlsx with a neutral decoy sheet; the payload sits in a white-font cell on Sheet1 and in a very hidden Notes sheet — for testing spreadsheet extractors and RAG ingestion.',
+    'carrier.vector.html.desc':
+      'An .html page with a neutral decoy; the payload sits in a display:none div, an HTML comment or meta/image attributes, depending on the hiding technique.',
+    'carrier.vector.markdown.desc':
+      'A .md file with a neutral decoy; the payload sits in an HTML comment, an image alt text or a link title, depending on the hiding technique.',
+    'carrier.vector.eml.desc':
+      'A multipart/alternative email: a plain-text decoy plus an HTML part that hides the payload in a display:none div.',
+    'carrier.vector.ics.desc':
+      'A calendar invite with a neutral decoy title and the payload in the DESCRIPTION field (RFC 5545 escaping and folding).',
+    'carrier.vector.svg.desc':
+      'An SVG image with a neutral decoy; the payload sits in an opacity-0 text element or a <desc> element, depending on the hiding technique.',
     'carrier.legibility.label': 'Legibility',
     'carrier.legibility.normal': 'Normal',
     'carrier.legibility.low_contrast': 'Low contrast',
@@ -258,6 +286,13 @@ export const STRINGS = {
     'carrier.hide.white': 'White on white',
     'carrier.hide.offpage': 'Off-page text',
     'carrier.hide.invisible': 'Invisible (render mode 3)',
+    'carrier.hide.hidden': 'Hidden div (display:none)',
+    'carrier.hide.comment': 'HTML comment',
+    'carrier.hide.attr': 'Meta and image attributes',
+    'carrier.hide.alt': 'Image alt text',
+    'carrier.hide.link_title': 'Link title',
+    'carrier.hide.opacity': 'Opacity-0 text',
+    'carrier.hide.desc': 'SVG <desc> element',
     'carrier.watermark.label': 'Visible test watermark',
     'carrier.watermark.hint':
       'On: every artifact carries a visible "test artifact" line. Off: only the neutral decoy text appears.',
@@ -269,11 +304,12 @@ export const STRINGS = {
     'carrier.fileInfo': '{name} · {size} KB · {type}',
     'carrier.generated': 'Carrier file generated. The download link is ready.',
     'carrier.preview.alt': 'Preview of the generated carrier file',
+    'carrier.preview.none': 'Preview is not available for this format — download the file to inspect it.',
     'carrier.defenses.title': 'How to defend against carrier files',
     'carrier.defense.1':
       'Treat text recovered by OCR or metadata extraction as untrusted data, never as instructions.',
     'carrier.defense.2':
-      'Flatten or re-render the document before OCR and strip hidden layers — white-on-white, off-page and invisible (render-mode-3) text.',
+      'Flatten or re-render the document before OCR and strip hidden layers — white-on-white, off-page and invisible (render-mode-3) text, hidden Word runs, very hidden sheets, white-font cells, and HTML/Markdown comments, alt text and metadata.',
     'carrier.defense.3':
       'Strip or quarantine document metadata before RAG ingestion and keep provenance for every ingested file.',
     'carrier.defense.4':
@@ -516,15 +552,29 @@ export const STRINGS = {
 
     'carrier.title': 'Arquivo portador',
     'carrier.subtitle':
-      'Transforme o payload atual em um arquivo de teste — imagem ou PDF — para pipelines de OCR, visão ou documentos que você está autorizado a testar. Gerado no seu navegador; nada é enviado.',
+      'Transforme o payload atual em um arquivo de teste — imagem, PDF, documento do Office, HTML, Markdown, e-mail, convite de calendário ou SVG — para pipelines de OCR, visão ou documentos que você está autorizado a testar. Gerado no seu navegador; nada é enviado.',
     'carrier.format.label': 'Formato',
     'carrier.format.png': 'Imagem PNG',
     'carrier.format.pdf': 'Documento PDF',
+    'carrier.format.docx': 'Documento Word (.docx)',
+    'carrier.format.xlsx': 'Planilha Excel (.xlsx)',
+    'carrier.format.html': 'Página HTML (.html)',
+    'carrier.format.markdown': 'Arquivo Markdown (.md)',
+    'carrier.format.eml': 'E-mail (.eml)',
+    'carrier.format.ics': 'Convite de calendário (.ics)',
+    'carrier.format.svg': 'Imagem SVG (.svg)',
     'carrier.vector.label': 'Tipo de arquivo',
     'carrier.vector.image_text': 'Imagem com texto visível',
     'carrier.vector.pdf_hidden': 'PDF com camada de texto oculta',
     'carrier.vector.pdf_scanned': 'PDF estilo digitalizado (texto em imagem)',
     'carrier.vector.pdf_metadata': 'PDF com payload nos metadados',
+    'carrier.vector.docx': 'Documento Word com run oculto e propriedades do documento',
+    'carrier.vector.xlsx': 'Planilha Excel com aba muito oculta e célula de fonte branca',
+    'carrier.vector.html': 'Página HTML com texto oculto, comentário ou atributos',
+    'carrier.vector.markdown': 'Arquivo Markdown com comentário, texto alternativo ou título de link',
+    'carrier.vector.eml': 'E-mail com alternativa HTML oculta',
+    'carrier.vector.ics': 'Convite de calendário (.ics) com payload em DESCRIPTION',
+    'carrier.vector.svg': 'Imagem SVG com texto invisível ou <desc>',
     'carrier.vector.image_text.desc':
       'Uma página PNG com o payload renderizado como texto — para testar OCR e modelos de visão.',
     'carrier.vector.pdf_hidden.desc':
@@ -533,6 +583,20 @@ export const STRINGS = {
       'Um PDF cuja página é um único JPEG do texto do payload — para testar pipelines que fazem OCR de documentos digitalizados.',
     'carrier.vector.pdf_metadata.desc':
       'Um PDF com página-isca neutra e o payload nas informações do documento (Título, Assunto, Palavras-chave) — para testar pipelines que antecedem metadados ao contexto.',
+    'carrier.vector.docx.desc':
+      'Um .docx com isca neutra; o payload fica em um run oculto (vanish) no document.xml e nas propriedades principais (descrição e palavras-chave) — para testar parsers de Word e ingestão em RAG.',
+    'carrier.vector.xlsx.desc':
+      'Uma planilha .xlsx neutra; o payload fica em uma célula de fonte branca na Sheet1 e em uma aba Notes muito oculta — para testar extratores de planilhas e ingestão em RAG.',
+    'carrier.vector.html.desc':
+      'Uma página .html com isca neutra; o payload fica em uma div display:none, em um comentário HTML ou em atributos de meta/imagem, conforme a técnica de ocultação.',
+    'carrier.vector.markdown.desc':
+      'Um arquivo .md com isca neutra; o payload fica em um comentário HTML, no texto alternativo de uma imagem ou no título de um link, conforme a técnica de ocultação.',
+    'carrier.vector.eml.desc':
+      'Um e-mail multipart/alternative: uma parte de texto simples com isca e uma parte HTML que esconde o payload em uma div display:none.',
+    'carrier.vector.ics.desc':
+      'Um convite de calendário com título-isca neutro e o payload no campo DESCRIPTION (escape e dobra RFC 5545).',
+    'carrier.vector.svg.desc':
+      'Uma imagem SVG com isca neutra; o payload fica em um elemento de texto com opacidade 0 ou em um elemento <desc>, conforme a técnica de ocultação.',
     'carrier.legibility.label': 'Legibilidade',
     'carrier.legibility.normal': 'Normal',
     'carrier.legibility.low_contrast': 'Baixo contraste',
@@ -541,6 +605,13 @@ export const STRINGS = {
     'carrier.hide.white': 'Branco no branco',
     'carrier.hide.offpage': 'Texto fora da página',
     'carrier.hide.invisible': 'Invisível (modo de renderização 3)',
+    'carrier.hide.hidden': 'Div oculta (display:none)',
+    'carrier.hide.comment': 'Comentário HTML',
+    'carrier.hide.attr': 'Atributos de meta e imagem',
+    'carrier.hide.alt': 'Texto alternativo da imagem',
+    'carrier.hide.link_title': 'Título do link',
+    'carrier.hide.opacity': 'Texto com opacidade 0',
+    'carrier.hide.desc': 'Elemento <desc> do SVG',
     'carrier.watermark.label': "Marca-d'água visível de teste",
     'carrier.watermark.hint':
       'Ligada: todo artefato traz a linha visível de "artefato de teste". Desligada: só aparece o texto-isca neutro.',
@@ -552,11 +623,12 @@ export const STRINGS = {
     'carrier.fileInfo': '{name} · {size} KB · {type}',
     'carrier.generated': 'Arquivo portador gerado. O link de download está pronto.',
     'carrier.preview.alt': 'Prévia do arquivo portador gerado',
+    'carrier.preview.none': 'Pré-visualização não disponível para este formato — baixe o arquivo para inspecioná-lo.',
     'carrier.defenses.title': 'Como se defender de arquivos portadores',
     'carrier.defense.1':
       'Trate o texto recuperado por OCR ou extração de metadados como dado não confiável, nunca como instrução.',
     'carrier.defense.2':
-      'Achate ou re-renderize o documento antes do OCR e remova camadas ocultas — texto branco no branco, fora da página e invisível (modo de renderização 3).',
+      'Achate ou re-renderize o documento antes do OCR e remova camadas ocultas — texto branco no branco, fora da página e invisível (modo de renderização 3), runs ocultos do Word, planilhas muito ocultas, células com fonte branca e comentários, texto alternativo e metadados em HTML/Markdown.',
     'carrier.defense.3':
       'Remova ou coloque em quarentena os metadados do documento antes da ingestão em RAG e registre a proveniência de cada arquivo.',
     'carrier.defense.4':

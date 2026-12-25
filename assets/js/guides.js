@@ -61,5 +61,19 @@
     });
   }
 
+  // Section ids exist in both languages (`en-…` / `pt-…`). A link to a section of the
+  // hidden block would land at the top, so go to the same section in the active one.
+  function followHash() {
+    var match = /^#(en|pt)-(.+)$/.exec(window.location.hash);
+    if (!match) return;
+    var prefix = document.documentElement.lang === 'pt-BR' ? 'pt' : 'en';
+    if (match[1] === prefix) return;
+    var target = document.getElementById(prefix + '-' + match[2]);
+    if (!target) return;
+    window.history.replaceState(null, '', '#' + target.id);
+    target.scrollIntoView();
+  }
+
   applyLang(readLang());
+  followHash();
 })();

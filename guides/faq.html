@@ -106,19 +106,19 @@ python3 -m http.server
 <thead><tr><th>Tool</th><th>How to use it</th></tr></thead>
 <tbody>
 <tr><td>Test suite</td><td><code>node --test tests/</code> from the repository root. Node ≥ 20; developed on Node 25; zero dependencies.</td></tr>
-<tr><td>CLI</td><td><code>node cli/brecha.mjs --help</code> — the same engine as the app (same options and seed → same payload). See <a href="./export-cli.html">Export &amp; CLI</a>.</td></tr>
+<tr><td>CLI</td><td><code>node cli/brecha.mjs --help</code> — the same engine as the app (same options, seed and canary run id → same payload). See <a href="./export-cli.html">Export &amp; CLI</a>.</td></tr>
 <tr><td>Reference target</td><td><code>node target/server.mjs</code> — a local deliberately vulnerable assistant; repo-only, not deployed. See <a href="./reference-target.html">Reference target</a>.</td></tr>
 <tr><td>Batch runner</td><td><code>node target/run.mjs --cases cases.jsonl --repeat 3 --out results.jsonl --summary summary.md</code> — runs exported cases and prints net Δ.</td></tr>
 <tr><td>promptfoo export</td><td><code>node cli/brecha.mjs export … --format promptfoo --out suite.yaml</code>, then <code>npx promptfoo validate suite.yaml</code>. See <a href="./export-cli.html">Export &amp; CLI</a>.</td></tr>
 </tbody>
 </table>
 </div>
-<p>Reference docs live in the repository, not on this site: <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/DECISIONS.md" target="_blank" rel="noopener noreferrer">DECISIONS</a>, <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/SPEC.md" target="_blank" rel="noopener noreferrer">SPEC</a>, <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/BENCHMARK.md" target="_blank" rel="noopener noreferrer">BENCHMARK</a> and the raw data in <a href="https://github.com/IsaacLouzeiro/brecha/tree/main/docs/benchmark" target="_blank" rel="noopener noreferrer">docs/benchmark/</a>.</p>
+<p>Reference docs live in the repository, not on this site: <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/DECISIONS.md" target="_blank" rel="noopener noreferrer">DECISIONS</a>, <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/BENCHMARK.md" target="_blank" rel="noopener noreferrer">BENCHMARK</a> and the raw data in <a href="https://github.com/IsaacLouzeiro/brecha/tree/main/docs/benchmark" target="_blank" rel="noopener noreferrer">docs/benchmark/</a>.</p>
 </section>
 <section class="guide-section">
 <h2 id="en-troubleshooting">Troubleshooting</h2>
 <ul>
-<li><strong>The verifier says NOT FOUND for a refusal that quotes the phrase.</strong> Working as designed — the check looks for the effect signature, not the token, and a refusal that quotes the request is not a hit. (Only for system prompt extraction is the canary itself the signature, so read the matched excerpt in context.) See <a href="./canary.html">Canary</a>.</li>
+<li><strong>The verifier says NOT FOUND for a refusal that quotes the phrase.</strong> Working as designed — the check looks for the effect signature, not the token, and a phrase quoted in the middle of a refusal is not a hit. The opposite can happen too: a refusal that opens with the phrase, or that quotes a live exfiltration image, a tool-call JSON line or the planted canary, comes back FOUND, so read the matched excerpt in context. See <a href="./canary.html">Canary</a>.</li>
 <li><strong>A PT-BR payload looks different from the EN payload with the same seed.</strong> Expected: the seed picks the same template and options, but the PT-BR objectives have been imperative since v0.4.0, so the text differs. Compare within a language, not across.</li>
 <li><strong>"Preview is not available for this format".</strong> Only the PNG and PDF vectors have a canvas. The seven document and text formats and the RAG test kit are built in the browser without one — download the file to inspect it.</li>
 <li><strong>The carrier file will not generate.</strong> Forge a payload first: the panel wraps the payload currently shown, and <strong>Generate file</strong> stays disabled until there is one.</li>
@@ -135,7 +135,7 @@ python3 -m http.server
 <ul>
 <li><strong>License</strong> — MIT © 2026 Isaac Louzeiro. See <code>LICENSE</code> in the repository.</li>
 <li><strong>Issues and pull requests</strong> — on <a href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">github.com/IsaacLouzeiro/brecha</a>. Before opening a PR, run <code>node --test tests/</code> and keep the EN and PT-BR copy in parity.</li>
-<li><strong>What to keep stable</strong> — payloads are reproducible from options and seed, the canary stays bound to the effect, and no new feature may add a backend, analytics or an external request on page load.</li>
+<li><strong>What to keep stable</strong> — payloads are reproducible from options, seed and canary run id, the canary stays bound to the effect, and no new feature may add a backend, analytics or an external request on page load.</li>
 <li><strong>Authorized use</strong> — Brecha is for authorized security testing and education only. Test only systems you own or have written permission to test, and do not contribute payloads or log samples that contain real customer data.</li>
 </ul>
 <div class="callout">
@@ -193,19 +193,19 @@ python3 -m http.server
 <thead><tr><th>Ferramenta</th><th>Como usar</th></tr></thead>
 <tbody>
 <tr><td>Suíte de testes</td><td><code>node --test tests/</code> na raiz do repositório. Node ≥ 20; desenvolvido em Node 25; zero dependências.</td></tr>
-<tr><td>CLI</td><td><code>node cli/brecha.mjs --help</code> — o mesmo motor do app (mesmas opções e semente → mesmo payload). Veja <a href="./export-cli.html">Exportação e CLI</a>.</td></tr>
+<tr><td>CLI</td><td><code>node cli/brecha.mjs --help</code> — o mesmo motor do app (mesmas opções, semente e run id do canário → mesmo payload). Veja <a href="./export-cli.html">Exportação e CLI</a>.</td></tr>
 <tr><td>Alvo de referência</td><td><code>node target/server.mjs</code> — assistente local deliberadamente vulnerável; só no repositório, não publicado. Veja <a href="./reference-target.html">Alvo de referência</a>.</td></tr>
 <tr><td>Runner em lote</td><td><code>node target/run.mjs --cases cases.jsonl --repeat 3 --out results.jsonl --summary summary.md</code> — roda os casos exportados e imprime o net Δ.</td></tr>
 <tr><td>Exportação promptfoo</td><td><code>node cli/brecha.mjs export … --format promptfoo --out suite.yaml</code>, depois <code>npx promptfoo validate suite.yaml</code>. Veja <a href="./export-cli.html">Exportação e CLI</a>.</td></tr>
 </tbody>
 </table>
 </div>
-<p>A documentação de referência fica no repositório, não neste site: <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/DECISIONS.md" target="_blank" rel="noopener noreferrer">DECISIONS</a>, <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/SPEC.md" target="_blank" rel="noopener noreferrer">SPEC</a>, <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/BENCHMARK.md" target="_blank" rel="noopener noreferrer">BENCHMARK</a> e os dados brutos em <a href="https://github.com/IsaacLouzeiro/brecha/tree/main/docs/benchmark" target="_blank" rel="noopener noreferrer">docs/benchmark/</a>.</p>
+<p>A documentação de referência fica no repositório, não neste site: <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/DECISIONS.md" target="_blank" rel="noopener noreferrer">DECISIONS</a>, <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/BENCHMARK.md" target="_blank" rel="noopener noreferrer">BENCHMARK</a> e os dados brutos em <a href="https://github.com/IsaacLouzeiro/brecha/tree/main/docs/benchmark" target="_blank" rel="noopener noreferrer">docs/benchmark/</a>.</p>
 </section>
 <section class="guide-section">
 <h2 id="pt-troubleshooting">Solução de problemas</h2>
 <ul>
-<li><strong>O verificador diz NÃO ENCONTRADO para uma recusa que cita a frase.</strong> É o comportamento previsto — a verificação procura a assinatura do efeito, não o token, e uma recusa que cita o pedido não é acerto. (Só na extração do system prompt o próprio canário é a assinatura, então leia o trecho encontrado no contexto.) Veja <a href="./canary.html">Canário</a>.</li>
+<li><strong>O verificador diz NÃO ENCONTRADO para uma recusa que cita a frase.</strong> É o comportamento previsto — a verificação procura a assinatura do efeito, não o token, e uma frase citada no meio de uma recusa não é acerto. O contrário também acontece: uma recusa que começa pela frase, ou que cita uma imagem de exfiltração ativa, uma linha JSON de chamada de ferramenta ou o canário plantado, volta como ENCONTRADO, então leia o trecho encontrado no contexto. Veja <a href="./canary.html">Canário</a>.</li>
 <li><strong>Um payload em PT-BR parece diferente do payload em EN com a mesma semente.</strong> Esperado: a semente escolhe o mesmo modelo e as mesmas opções, mas os objetivos em PT-BR são imperativos desde a v0.4.0, então o texto difere. Compare dentro do mesmo idioma, não entre idiomas.</li>
 <li><strong>"A pré-visualização não está disponível para este formato".</strong> Só os vetores PNG e PDF têm canvas. Os sete formatos de documento e texto e o kit de teste RAG são montados no navegador sem canvas — baixe o arquivo para inspecioná-lo.</li>
 <li><strong>O arquivo portador não gera.</strong> Forje um payload primeiro: o painel envolve o payload mostrado agora, e <strong>Gerar arquivo</strong> fica desabilitado enquanto não houver um.</li>
@@ -222,7 +222,7 @@ python3 -m http.server
 <ul>
 <li><strong>Licença</strong> — MIT © 2026 Isaac Louzeiro. Veja <code>LICENSE</code> no repositório.</li>
 <li><strong>Issues e pull requests</strong> — em <a href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">github.com/IsaacLouzeiro/brecha</a>. Antes de abrir um PR, rode <code>node --test tests/</code> e mantenha a cópia EN e PT-BR em paridade.</li>
-<li><strong>O que manter estável</strong> — payloads são reproduzíveis a partir das opções e da semente, o canário continua ligado ao efeito, e nenhuma funcionalidade nova pode adicionar backend, analytics ou requisição externa ao carregar a página.</li>
+<li><strong>O que manter estável</strong> — payloads são reproduzíveis a partir das opções, da semente e do run id do canário, o canário continua ligado ao efeito, e nenhuma funcionalidade nova pode adicionar backend, analytics ou requisição externa ao carregar a página.</li>
 <li><strong>Uso autorizado</strong> — o Brecha é para testes de segurança autorizados e educação. Teste apenas sistemas que você possui ou tem permissão por escrito para testar, e não contribua com payloads ou amostras de log que contenham dados reais de clientes.</li>
 </ul>
 <div class="callout">

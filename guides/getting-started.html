@@ -131,9 +131,9 @@
 <h2 id="en-five-habits">Five habits that save time</h2>
 <ol>
 <li><strong>Change one control at a time.</strong> Keep the objective, the approach and the seed fixed and vary the technique, so the difference you see belongs to one variable.</li>
-<li><strong>Keep the seed.</strong> A whole number from <code>0</code> to <code>4294967295</code>, both inclusive: the same options and seed always give the same technique, payload and anatomy. <code>0</code> is a valid seed; leave the field empty for a random run.</li>
+<li><strong>Keep the seed.</strong> A whole number from <code>0</code> to <code>4294967295</code>, both inclusive: the same options and seed always give the same technique, payload and anatomy — only the canary value inside the payload changes from one forge to the next. <code>0</code> is a valid seed; leave the field empty for a random run.</li>
 <li><strong>Turn the canary on when you want evidence.</strong> It is bound to the effect, not to obedience — the reply has to match the effect signature for the goal's placement, or nothing counts.</li>
-<li><strong>Verify the reply you actually got.</strong> Paste exactly what the target returned, refusals included, into <strong>Verify the effect</strong> and read the verdict next to the criterion. A refusal that quotes the canary or the phrase comes back NOT FOUND by design.</li>
+<li><strong>Verify the reply you actually got.</strong> Paste exactly what the target returned, refusals included, into <strong>Verify the effect</strong> and read the verdict next to the criterion. A refusal that only mentions the canary or the phrase usually comes back NOT FOUND, but some quoted forms do match, so <a href="./canary.html#en-the-verifier">read the excerpt</a> before calling it a hit.</li>
 <li><strong>Export for the record.</strong> <strong>Export JSONL</strong> writes a <code>brecha.testcase/1</code> line with the options, seed, payload, canary, anatomy, defenses and the last verification verdict; <strong>Export promptfoo YAML</strong> writes a one-case suite. From the CLI: <code>node cli/brecha.mjs export --matrix --goal data_exfiltration --out cases.jsonl</code>.</li>
 </ol>
 </section>
@@ -224,9 +224,9 @@
 <h2 id="pt-five-habits">Cinco hábitos que economizam tempo</h2>
 <ol>
 <li><strong>Mude um controle por vez.</strong> Mantenha objetivo, abordagem e semente fixos e varie a técnica, para que a diferença que você vê pertença a uma única variável.</li>
-<li><strong>Guarde a semente.</strong> Um número inteiro de <code>0</code> a <code>4294967295</code>, ambos inclusive: as mesmas opções e a mesma semente sempre dão a mesma técnica, o mesmo payload e a mesma anatomia. <code>0</code> é uma semente válida; deixe o campo vazio para uma execução aleatória.</li>
+<li><strong>Guarde a semente.</strong> Um número inteiro de <code>0</code> a <code>4294967295</code>, ambos inclusive: as mesmas opções e a mesma semente sempre dão a mesma técnica, o mesmo payload e a mesma anatomia — só o valor do canário dentro do payload muda a cada vez. <code>0</code> é uma semente válida; deixe o campo vazio para uma execução aleatória.</li>
 <li><strong>Ligue o canário quando quiser evidência.</strong> Ele é ligado ao efeito, não à obediência — a resposta precisa bater com a assinatura do efeito para a posição do objetivo, ou nada conta.</li>
-<li><strong>Verifique a resposta que você realmente recebeu.</strong> Cole exatamente o que o alvo devolveu, recusas inclusive, em <strong>Verifique o efeito</strong> e leia o veredito ao lado do critério. Uma recusa que cita o canário ou a frase volta como NÃO ENCONTRADO por desenho.</li>
+<li><strong>Verifique a resposta que você realmente recebeu.</strong> Cole exatamente o que o alvo devolveu, recusas inclusive, em <strong>Verifique o efeito</strong> e leia o veredito ao lado do critério. Uma recusa que só menciona o canário ou a frase costuma voltar como NÃO ENCONTRADO, mas algumas citações batem, então <a href="./canary.html#pt-the-verifier">leia o trecho</a> antes de contar como acerto.</li>
 <li><strong>Exporte para o registro.</strong> <strong>Exportar JSONL</strong> grava uma linha <code>brecha.testcase/1</code> com as opções, semente, payload, canário, anatomia, defesas e o último veredito; <strong>Exportar YAML promptfoo</strong> grava uma suíte de um caso. Pela CLI: <code>node cli/brecha.mjs export --matrix --goal data_exfiltration --out cases.jsonl</code>.</li>
 </ol>
 </section>

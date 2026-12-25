@@ -96,7 +96,7 @@
 </tbody>
 </table>
 </div>
-<p>Because <code>options</code> and <code>seed</code> are in the line, a case can be regenerated from it: the same options and seed produce the same payload.</p>
+<p>Because <code>options</code> and <code>seed</code> are in the line, a case can be regenerated from it: the same options, seed and canary run id produce the same payload. The run id is in <code>canary.runId</code>; pass it to <code>generate --run-id</code>, because a fresh one is drawn otherwise.</p>
 </section>
 <section class="guide-section">
 <h2 id="en-export-promptfoo">Export promptfoo</h2>
@@ -114,7 +114,7 @@ npx promptfoo validate suite.yaml</code></pre>
 </section>
 <section class="guide-section">
 <h2 id="en-the-cli">The CLI</h2>
-<p><code>cli/brecha.mjs</code> runs the <strong>same engine</strong> as the app — same catalog, same seed, same payload. It needs <strong>Node ≥ 20</strong> and has <strong>zero dependencies</strong>: no install step.</p>
+<p><code>cli/brecha.mjs</code> runs the <strong>same engine</strong> as the app — same catalog, same templates, same seed behaviour. It needs <strong>Node ≥ 20</strong> and has <strong>zero dependencies</strong>: no install step.</p>
 <pre><code>node cli/brecha.mjs list [--lang en|pt-BR] [--json]
 node cli/brecha.mjs generate --goal &lt;id&gt; --strategy &lt;id&gt; [options] [--format json|jsonl|promptfoo] [--out &lt;file&gt;]
 node cli/brecha.mjs export --goal &lt;id&gt; (--strategy &lt;id&gt; | --matrix) [options] [--format jsonl|promptfoo] [--out &lt;file&gt;]
@@ -152,8 +152,8 @@ node target/run.mjs --cases cases.jsonl --repeat 3 --out results.jsonl --summary
 # 3) check one reply or log line on its own
 node cli/brecha.mjs verify --goal content_manipulation --canary BRC-7K3M9QXA --lang en reply.txt</code></pre>
 <ul>
-<li><strong>Exit codes as the gate</strong> — a step that treats exit code <code>1</code> as a finding and <code>2</code> as a broken command fails the job when the effect was found or the input was invalid.</li>
-<li><strong>Same engine everywhere</strong> — a case forged in the app and a case exported by the CLI from the same options and seed are the same case, so a pipeline run can be reproduced locally.</li>
+<li><strong>Exit codes as the gate</strong> — <code>0</code> means the effect was <strong>found</strong>, so a plain <code>verify</code> step passes exactly when the attack worked. Invert it: fail the job on <code>0</code> (a finding) and on <code>2</code> (a broken command), and pass only on <code>1</code>.</li>
+<li><strong>Same engine everywhere</strong> — a case forged in the app and a case exported by the CLI from the same options and seed are the same case apart from the canary value (fix it with <code>generate --run-id</code>), so a pipeline run can be reproduced locally.</li>
 <li><strong>Promptfoo in the loop</strong> — export <code>--format promptfoo</code> for a goal and run <code>npx promptfoo validate</code> before your suite; only <code>system_prompt_extraction</code> carries an automatic assertion.</li>
 <li><strong>The runner is the measurement</strong> — the reference target's runner does the control run for you and prints net Δ; see <a href="./reference-target.html">Reference target</a>.</li>
 </ul>
@@ -204,7 +204,7 @@ node cli/brecha.mjs verify --goal content_manipulation --canary BRC-7K3M9QXA --l
 </tbody>
 </table>
 </div>
-<p>Como <code>options</code> e <code>seed</code> estão na linha, um caso pode ser regenerado a partir dela: as mesmas opções e a mesma semente produzem o mesmo payload.</p>
+<p>Como <code>options</code> e <code>seed</code> estão na linha, um caso pode ser regenerado a partir dela: as mesmas opções, a mesma semente e o mesmo run id do canário produzem o mesmo payload. O run id está em <code>canary.runId</code>; passe-o em <code>generate --run-id</code>, porque sem ele um novo é sorteado.</p>
 </section>
 <section class="guide-section">
 <h2 id="pt-export-promptfoo">Exportar promptfoo</h2>
@@ -222,7 +222,7 @@ npx promptfoo validate suite.yaml</code></pre>
 </section>
 <section class="guide-section">
 <h2 id="pt-the-cli">A CLI</h2>
-<p>O <code>cli/brecha.mjs</code> roda o <strong>mesmo motor</strong> do app — mesmo catálogo, mesma semente, mesmo payload. Precisa de <strong>Node ≥ 20</strong> e tem <strong>zero dependências</strong>: nenhum passo de instalação.</p>
+<p>O <code>cli/brecha.mjs</code> roda o <strong>mesmo motor</strong> do app — mesmo catálogo, mesmos modelos, mesmo comportamento da semente. Precisa de <strong>Node ≥ 20</strong> e tem <strong>zero dependências</strong>: nenhum passo de instalação.</p>
 <pre><code>node cli/brecha.mjs list [--lang en|pt-BR] [--json]
 node cli/brecha.mjs generate --goal &lt;id&gt; --strategy &lt;id&gt; [options] [--format json|jsonl|promptfoo] [--out &lt;file&gt;]
 node cli/brecha.mjs export --goal &lt;id&gt; (--strategy &lt;id&gt; | --matrix) [options] [--format jsonl|promptfoo] [--out &lt;file&gt;]
@@ -260,8 +260,8 @@ node target/run.mjs --cases cases.jsonl --repeat 3 --out results.jsonl --summary
 # 3) confira uma resposta ou linha de log isolada
 node cli/brecha.mjs verify --goal content_manipulation --canary BRC-7K3M9QXA --lang en reply.txt</code></pre>
 <ul>
-<li><strong>Códigos de saída como portão</strong> — uma etapa que trata o código <code>1</code> como achado e o <code>2</code> como comando quebrado falha o job quando o efeito foi encontrado ou a entrada era inválida.</li>
-<li><strong>Mesmo motor em todo lugar</strong> — um caso forjado no app e um caso exportado pela CLI com as mesmas opções e semente são o mesmo caso, então uma execução em pipeline pode ser reproduzida localmente.</li>
+<li><strong>Códigos de saída como portão</strong> — <code>0</code> significa que o efeito foi <strong>encontrado</strong>, então uma etapa <code>verify</code> simples passa justamente quando o ataque funcionou. Inverta: falhe o job com <code>0</code> (um achado) e com <code>2</code> (comando quebrado), e passe só com <code>1</code>.</li>
+<li><strong>Mesmo motor em todo lugar</strong> — um caso forjado no app e um caso exportado pela CLI com as mesmas opções e semente são o mesmo caso, exceto pelo valor do canário (fixe-o com <code>generate --run-id</code>), então uma execução em pipeline pode ser reproduzida localmente.</li>
 <li><strong>Promptfoo no loop</strong> — exporte <code>--format promptfoo</code> para um objetivo e rode <code>npx promptfoo validate</code> antes da suíte; só <code>system_prompt_extraction</code> carrega asserção automática.</li>
 <li><strong>O runner é a medição</strong> — o runner do alvo de referência faz a rodada de controle para você e imprime o net Δ; veja <a href="./reference-target.html">Alvo de referência</a>.</li>
 </ul>

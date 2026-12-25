@@ -112,7 +112,7 @@
 </section>
 <section class="guide-section">
 <h2 id="en-how-the-seed-works">How the seed works</h2>
-<p>The seed makes a run reproducible. The same options and the same seed always produce the same technique (in automatic mode), the same payload and the same anatomy, and the seed used is shown as a chip in the result summary.</p>
+<p>The seed makes a run reproducible. The same options and the same seed always produce the same technique (in automatic mode), the same payload and the same anatomy, and the seed used is shown as a chip in the result summary. The one exception is the canary: its run id is new on every forge and is written into the payload for every automatic goal except system prompt extraction. For an identical payload, turn the canary off or fix the run id with <code>generate --run-id</code> on the CLI.</p>
 <ul>
 <li><strong>Range</strong> — a whole number from <code>0</code> to <code>4294967295</code>, both inclusive. <code>0</code> is valid; decimals, negatives, out-of-range values and letters are rejected with a localized error and the field receives focus. The value is never silently truncated or wrapped.</li>
 <li><strong>Empty means random</strong> — leave the field empty for a random run; the seed that was picked still appears in the summary chip and in the exports.</li>
@@ -267,7 +267,7 @@
 </section>
 <section class="guide-section">
 <h2 id="pt-how-the-seed-works">Como a semente funciona</h2>
-<p>A semente torna uma execução reproduzível. As mesmas opções e a mesma semente sempre produzem a mesma técnica (no modo automático), o mesmo payload e a mesma anatomia, e a semente usada aparece como chip no resumo do resultado.</p>
+<p>A semente torna uma execução reproduzível. As mesmas opções e a mesma semente sempre produzem a mesma técnica (no modo automático), o mesmo payload e a mesma anatomia, e a semente usada aparece como chip no resumo do resultado. A única exceção é o canário: o run id é novo a cada payload forjado e entra no texto em todos os objetivos automáticos, exceto a extração do system prompt. Para um payload idêntico, desligue o canário ou fixe o run id com <code>generate --run-id</code> na CLI.</p>
 <ul>
 <li><strong>Faixa</strong> — número inteiro de <code>0</code> a <code>4294967295</code>, ambos inclusive. <code>0</code> é válido; decimais, negativos, valores fora da faixa e letras são rejeitados com erro localizado e o campo recebe foco. O valor nunca é truncado nem envolvido silenciosamente.</li>
 <li><strong>Vazio significa aleatório</strong> — deixe o campo vazio para uma execução aleatória; a semente sorteada ainda aparece no chip do resumo e nas exportações.</li>

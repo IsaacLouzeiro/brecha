@@ -1,6 +1,6 @@
 {
   "name": "brecha",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "type": "module",
   "description": "Brecha — prompt-injection test payload generator with effect-bound canary verification, JSONL/promptfoo export and CLI (static, authorized testing only).",

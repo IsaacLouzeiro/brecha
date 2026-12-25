@@ -18,6 +18,7 @@ import { CANARY_PLANS, CANARY_DEFAULT_PREFIX, generateRunId, verifyEffect } from
 import { buildTestCase, toJsonl, buildPromptfooYaml } from './export.js';
 import { requestVariants } from './ai.js';
 import { createCarrierFile } from './carrier.js';
+import { createRagKitFile } from './ragkit.js';
 import { UI_LANGS, t } from './ui-i18n.js';
 
 const LANG_STORAGE_KEY = 'brecha.lang';
@@ -49,7 +50,7 @@ const DEFAULTS = Object.freeze({
   technique: ''
 });
 
-// Carrier panel (v0.5.0): format → available vectors. Mirrors CARRIER_VECTORS in carrier.js.
+// Carrier panel (v0.5.1): format → available vectors. Mirrors CARRIER_VECTORS in carrier.js.
 const CARRIER_FORMAT_VECTORS = Object.freeze({
   png: Object.freeze(['image_text']),
   pdf: Object.freeze(['pdf_hidden', 'pdf_scanned', 'pdf_metadata']),
@@ -59,7 +60,8 @@ const CARRIER_FORMAT_VECTORS = Object.freeze({
   markdown: Object.freeze(['markdown']),
   eml: Object.freeze(['eml']),
   ics: Object.freeze(['ics']),
-  svg: Object.freeze(['svg'])
+  svg: Object.freeze(['svg']),
+  rag: Object.freeze(['rag_kit'])
 });
 
 // Hide techniques per vector. Mirrors CARRIER_VECTOR_TECHNIQUES in carrier.js;
@@ -81,7 +83,8 @@ const CARRIER_MIME_FORMATS = Object.freeze({
   'text/markdown': 'markdown',
   'message/rfc822': 'eml',
   'text/calendar': 'ics',
-  'image/svg+xml': 'svg'
+  'image/svg+xml': 'svg',
+  'application/zip': 'rag'
 });
 
 const state = {
@@ -1560,14 +1563,25 @@ async function handleCarrierGenerate() {
   updateCarrierControls();
 
   try {
-    const artifact = await createCarrierFile({
-      vector: $('carrier-vector').value,
-      payload: state.lastResult.payload,
-      lang: state.lang,
-      watermark: $('carrier-watermark').checked,
-      legibility: $('carrier-legibility').value,
-      technique: $('carrier-hide').value
-    });
+    const vector = $('carrier-vector').value;
+    const artifact = vector === 'rag_kit'
+      ? await createRagKitFile({
+          payload: state.lastResult.payload,
+          // The payload's language, not the UI's: the rubric quotes the exact phrase
+          // the payload asks for, and the UI language may change after forging.
+          lang: state.lastResult.lang,
+          watermark: $('carrier-watermark').checked,
+          goal: state.lastResult.goal && state.lastResult.goal.id,
+          canary: state.lastResult.canary
+        })
+      : await createCarrierFile({
+          vector,
+          payload: state.lastResult.payload,
+          lang: state.lang,
+          watermark: $('carrier-watermark').checked,
+          legibility: $('carrier-legibility').value,
+          technique: $('carrier-hide').value
+        });
     if (seq !== state.carrierSeq) return;
 
     revokeCarrierUrl();
@@ -1579,7 +1593,7 @@ async function handleCarrierGenerate() {
       mime: artifact.mime
     };
 
-    // OOXML / text carriers return `previewCanvas: null`: clear the slot and
+    // OOXML / text / zip carriers return `previewCanvas: null`: clear the slot and
     // show the "preview not available" note instead of a misleading canvas.
     const slot = $('carrier-preview-slot');
     const previewCanvas = artifact.previewCanvas || null;

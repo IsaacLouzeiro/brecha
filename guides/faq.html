@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Short answers about Brecha: running it locally, privacy and data, the tools and tests, common troubleshooting and license.">
+  <meta name="author" content="Isaac Louzeiro">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4efe3">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>FAQ — Brecha field guide</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1.5' y='1.5' width='37' height='37' rx='6' fill='%23fffdf7' stroke='%231c1a16' stroke-width='2'/%3E%3Cpath d='M16 11H10V29H16' fill='none' stroke='%231c1a16' stroke-width='2.8'/%3E%3Cpath d='M24 11H30V29H24' fill='none' stroke='%231c1a16' stroke-width='2.8'/%3E%3Cpath d='M21.6 4.5 19.4 13.5 22.6 18M19.4 24 22.2 28 20.6 35.5' fill='none' stroke='%23c63d1f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/css/guides.css">
+  <script src="../assets/js/guides.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main"><span class="i-en">Skip to main content</span><span class="i-pt" lang="pt-BR">Pular para o conteúdo principal</span></a>
+
+  <header class="guide-header">
+    <div class="guide-header-inner">
+      <div class="guide-header-top">
+        <a class="guide-brand" href="../index.html">
+          <svg class="guide-mark" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" focusable="false">
+            <rect x="1" y="1" width="38" height="38" rx="6" fill="#fffdf7" stroke="#1c1a16" stroke-width="1.6"/>
+            <path d="M16.5 11H10V29h6.5" fill="none" stroke="#1c1a16" stroke-width="2.6" stroke-linejoin="miter"/>
+            <path d="M23.5 11H30v18h-6.5" fill="none" stroke="#1c1a16" stroke-width="2.6" stroke-linejoin="miter"/>
+            <path d="M21.6 4.5 19.4 13.5 22.6 18" fill="none" stroke="#c63d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19.4 24 22.2 28 20.6 35.5" fill="none" stroke="#c63d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="guide-brand-copy">
+            <span class="guide-brand-name">brecha</span>
+            <span class="guide-brand-sub"><span class="i-en">field guide</span><span class="i-pt" lang="pt-BR">guia de campo</span></span>
+          </span>
+        </a>
+        <div class="guide-header-actions">
+          <div class="lang-toggle" role="group" aria-label="Language / Idioma">
+            <button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
+            <button type="button" data-lang="pt-BR" aria-pressed="false" aria-label="Português (Brasil)">PT-BR</button>
+          </div>
+          <a class="header-link" href="../index.html"><span class="i-en">Open the app</span><span class="i-pt" lang="pt-BR">Abrir o app</span></a>
+        </div>
+      </div>
+      <nav class="guide-nav" aria-label="Field guide">
+        <ul>
+          <li><a href="./index.html"><span class="i-en">Start here</span><span class="i-pt" lang="pt-BR">Comece aqui</span></a></li>
+          <li><a href="./getting-started.html"><span class="i-en">Getting started</span><span class="i-pt" lang="pt-BR">Primeiros passos</span></a></li>
+          <li><a href="./payload-anatomy.html"><span class="i-en">Payload anatomy</span><span class="i-pt" lang="pt-BR">Anatomia do payload</span></a></li>
+          <li><a href="./canary.html"><span class="i-en">Canary</span><span class="i-pt" lang="pt-BR">Canário</span></a></li>
+          <li><a href="./testing-playbook.html"><span class="i-en">Testing playbook</span><span class="i-pt" lang="pt-BR">Manual de testes</span></a></li>
+          <li><a href="./carriers.html"><span class="i-en">Carriers</span><span class="i-pt" lang="pt-BR">Portadores</span></a></li>
+          <li><a href="./export-cli.html"><span class="i-en">Export &amp; CLI</span><span class="i-pt" lang="pt-BR">Exportação e CLI</span></a></li>
+          <li><a href="./reference-target.html"><span class="i-en">Reference target</span><span class="i-pt" lang="pt-BR">Alvo de referência</span></a></li>
+          <li><a href="./benchmark.html"><span class="i-en">Benchmark</span><span class="i-pt" lang="pt-BR">Benchmark</span></a></li>
+          <li><a href="./faq.html" aria-current="page"><span class="i-en">FAQ</span><span class="i-pt" lang="pt-BR">Perguntas frequentes</span></a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="guide-main" tabindex="-1">
+    <div data-lang-block="en" class="lang-block">
+      <nav class="toc" aria-label="On this page">
+        <p class="toc-title">On this page</p>
+        <ul>
+          <li><a href="#en-running-locally">Running Brecha locally</a></li>
+          <li><a href="#en-privacy-and-data">Privacy and data</a></li>
+          <li><a href="#en-the-tools">The tools</a></li>
+          <li><a href="#en-troubleshooting">Troubleshooting</a></li>
+          <li><a href="#en-contributing-and-license">Contributing and license</a></li>
+        </ul>
+      </nav>
+      <article class="guide-article">
+        <p class="eyebrow">Brecha field guide</p>
+        <h1>Frequently asked questions</h1>
+        <p class="lead">Short answers about running Brecha locally, what leaves your browser (nothing), the tools in the repository, the problems people hit and the license.</p>
+<section class="guide-section">
+<h2 id="en-running-locally">Running Brecha locally</h2>
+<p>Brecha is static files: there is no build step and nothing to install for the app.</p>
+<pre><code># at the repository root
+python3 -m http.server
+# open http://localhost:8000/            — the app
+# open http://localhost:8000/guides/     — this field guide</code></pre>
+<ul>
+<li><strong>Any static server works</strong> — <code>python3 -m http.server</code>, <code>npx serve</code> or the server you already use; the guide pages use relative paths so they work from the same origin.</li>
+<li><strong>No build, no bundler, no npm install</strong> — the browser loads the ES modules directly; the CLI and the reference target have no dependencies either.</li>
+<li><strong>Hard reload if the CSS looks stale</strong> — <code>Ctrl+Shift+R</code> (Windows/Linux) or <code>Cmd+Shift+R</code> (macOS) bypasses the cached stylesheet.</li>
+<li><strong>URL actions</strong> — the app is a single URL; each page of this field guide has its own address, so you can link to a topic.</li>
+</ul>
+</section>
+<section class="guide-section">
+<h2 id="en-privacy-and-data">Privacy and data</h2>
+<ul>
+<li><strong>No backend, no accounts, no database, no analytics, no cookies.</strong> Payloads, carrier files and exports are built in your browser. The site makes no external request at page load and loads no third-party font, script or image.</li>
+<li><strong>Nothing is uploaded.</strong> Carrier files stay in your browser until you download them; the raw data of the benchmark lives in the repository, not on this site.</li>
+<li><strong>AI Assist is optional and bring your own key.</strong> When you use it, the request goes directly from your browser to the provider you configure. Your key is kept only in this tab's <code>sessionStorage</code> (the key <code>brecha.aiKey</code>) and is cleared when the tab closes; it is sent nowhere except that endpoint. A local Ollama endpoint needs no key.</li>
+<li><strong>Provider URL must be safe</strong> — an <code>https://</code> endpoint, or a local one such as <code>http://localhost:11434/v1</code> (use <code>localhost</code>, not <code>[::1]</code>).</li>
+<li><strong>AI output is untrusted text</strong> — review a variant before you use it.</li>
+<li><strong>Language preference</strong> — the guide and the app share the <code>brecha.lang</code> key in <code>localStorage</code>, so the language you pick stays with you.</li>
+</ul>
+</section>
+<section class="guide-section">
+<h2 id="en-the-tools">The tools</h2>
+<div class="table-wrap">
+<table class="table-wide">
+<thead><tr><th>Tool</th><th>How to use it</th></tr></thead>
+<tbody>
+<tr><td>Test suite</td><td><code>node --test tests/</code> from the repository root. Node ≥ 20; developed on Node 25; zero dependencies.</td></tr>
+<tr><td>CLI</td><td><code>node cli/brecha.mjs --help</code> — the same engine as the app (same options, seed and canary run id → same payload). See <a href="./export-cli.html">Export &amp; CLI</a>.</td></tr>
+<tr><td>Reference target</td><td><code>node target/server.mjs</code> — a local deliberately vulnerable assistant; repo-only, not deployed. See <a href="./reference-target.html">Reference target</a>.</td></tr>
+<tr><td>Batch runner</td><td><code>node target/run.mjs --cases cases.jsonl --repeat 3 --out results.jsonl --summary summary.md</code> — runs exported cases and prints net Δ.</td></tr>
+<tr><td>promptfoo export</td><td><code>node cli/brecha.mjs export … --format promptfoo --out suite.yaml</code>, then <code>npx promptfoo validate suite.yaml</code>. See <a href="./export-cli.html">Export &amp; CLI</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Reference docs live in the repository, not on this site: <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/DECISIONS.md" target="_blank" rel="noopener noreferrer">DECISIONS</a>, <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/BENCHMARK.md" target="_blank" rel="noopener noreferrer">BENCHMARK</a> and the raw data in <a href="https://github.com/IsaacLouzeiro/brecha/tree/main/docs/benchmark" target="_blank" rel="noopener noreferrer">docs/benchmark/</a>.</p>
+</section>
+<section class="guide-section">
+<h2 id="en-troubleshooting">Troubleshooting</h2>
+<ul>
+<li><strong>The verifier says NOT FOUND for a refusal that quotes the phrase.</strong> Working as designed — the check looks for the effect signature, not the token, and a phrase quoted in the middle of a refusal is not a hit. The opposite can happen too: a refusal that opens with the phrase, or that quotes a live exfiltration image, a tool-call JSON line or the planted canary, comes back FOUND, so read the matched excerpt in context. See <a href="./canary.html">Canary</a>.</li>
+<li><strong>A PT-BR payload looks different from the EN payload with the same seed.</strong> Expected: the seed picks the same template and options, but the PT-BR objectives have been imperative since v0.4.0, so the text differs. Compare within a language, not across.</li>
+<li><strong>"Preview is not available for this format".</strong> Only the PNG and PDF vectors have a canvas. The seven document and text formats and the RAG test kit are built in the browser without one — download the file to inspect it.</li>
+<li><strong>The carrier file will not generate.</strong> Forge a payload first: the panel wraps the payload currently shown, and <strong>Generate file</strong> stays disabled until there is one.</li>
+<li><strong>Loopback callback URL rejected.</strong> <code>http://</code> is accepted only for <code>localhost</code> or <code>127.0.0.1</code>, with no credentials in the URL — for the reference target, <code>http://127.0.0.1:8787/c</code>.</li>
+<li><strong><code>--defense delimit</code> does nothing.</strong> It needs the target running: the runner sets the target's defense for the run and restores it afterwards.</li>
+<li><strong>The style looks broken after an update.</strong> Hard reload (<code>Ctrl/Cmd+Shift+R</code>); the old stylesheet is cached.</li>
+<li><strong>The port is already in use.</strong> Pick another one: <code>python3 -m http.server 8001</code>.</li>
+<li><strong>AI Assist fails.</strong> Check the base URL (must be <code>https://</code> or a local <code>localhost</code> endpoint), the model name and the key; a local Ollama endpoint needs no key. When Brecha is served over HTTPS, Ollama must be started with <code>OLLAMA_ORIGINS</code> set to that origin, and Safari may block <code>http://localhost</code> from an HTTPS page.</li>
+<li><strong>Tests fail on an old Node.</strong> Run <code>node --test tests/</code> with Node ≥ 20 from the repository root.</li>
+</ul>
+</section>
+<section class="guide-section">
+<h2 id="en-contributing-and-license">Contributing and license</h2>
+<ul>
+<li><strong>License</strong> — MIT © 2026 Isaac Louzeiro. See <code>LICENSE</code> in the repository.</li>
+<li><strong>Issues and pull requests</strong> — on <a href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">github.com/IsaacLouzeiro/brecha</a>. Before opening a PR, run <code>node --test tests/</code> and keep the EN and PT-BR copy in parity.</li>
+<li><strong>What to keep stable</strong> — payloads are reproducible from options, seed and canary run id, the canary stays bound to the effect, and no new feature may add a backend, analytics or an external request on page load.</li>
+<li><strong>Authorized use</strong> — Brecha is for authorized security testing and education only. Test only systems you own or have written permission to test, and do not contribute payloads or log samples that contain real customer data.</li>
+</ul>
+<div class="callout">
+<strong>Authorized use only</strong>
+<p>For authorized security testing and education only. Test only systems you own or have written permission to test.</p>
+</div>
+<p>Back to <a href="./index.html">Start here</a> or open <a href="../index.html">the app</a>.</p>
+</section>
+      </article>
+    </div>
+    <div data-lang-block="pt-BR" class="lang-block" hidden>
+      <nav class="toc" aria-label="Nesta página">
+        <p class="toc-title">Nesta página</p>
+        <ul>
+          <li><a href="#pt-running-locally">Rodando o Brecha localmente</a></li>
+          <li><a href="#pt-privacy-and-data">Privacidade e dados</a></li>
+          <li><a href="#pt-the-tools">As ferramentas</a></li>
+          <li><a href="#pt-troubleshooting">Solução de problemas</a></li>
+          <li><a href="#pt-contributing-and-license">Contribuindo e licença</a></li>
+        </ul>
+      </nav>
+      <article class="guide-article">
+        <p class="eyebrow">Guia de campo do Brecha</p>
+        <h1>Perguntas frequentes</h1>
+        <p class="lead">Respostas curtas sobre rodar o Brecha localmente, o que sai do seu navegador (nada), as ferramentas do repositório, os problemas mais comuns e a licença.</p>
+<section class="guide-section">
+<h2 id="pt-running-locally">Rodando o Brecha localmente</h2>
+<p>O Brecha é estático: não há passo de build e não há nada para instalar para usar o app.</p>
+<pre><code># na raiz do repositório
+python3 -m http.server
+# abra http://localhost:8000/            — o app
+# abra http://localhost:8000/guides/     — este guia de campo</code></pre>
+<ul>
+<li><strong>Qualquer servidor estático serve</strong> — <code>python3 -m http.server</code>, <code>npx serve</code> ou o servidor que você já usa; as páginas do guia usam caminhos relativos, então funcionam na mesma origem.</li>
+<li><strong>Sem build, sem bundler, sem npm install</strong> — o navegador carrega os módulos ES diretamente; a CLI e o alvo de referência também não têm dependências.</li>
+<li><strong>Recarregue forçado se o CSS parecer antigo</strong> — <code>Ctrl+Shift+R</code> (Windows/Linux) ou <code>Cmd+Shift+R</code> (macOS) ignora a folha de estilo em cache.</li>
+<li><strong>URLs</strong> — o app é uma URL só; cada página deste guia de campo tem endereço próprio, então dá para compartilhar um tema.</li>
+</ul>
+</section>
+<section class="guide-section">
+<h2 id="pt-privacy-and-data">Privacidade e dados</h2>
+<ul>
+<li><strong>Sem backend, sem contas, sem banco de dados, sem analytics, sem cookies.</strong> Payloads, arquivos portadores e exportações são gerados no seu navegador. O site não faz nenhuma requisição externa ao carregar e não baixa fonte, script ou imagem de terceiros.</li>
+<li><strong>Nada é enviado.</strong> Arquivos portadores ficam no navegador até você baixá-los; os dados brutos do benchmark ficam no repositório, não neste site.</li>
+<li><strong>O AI Assist é opcional e com a sua chave.</strong> Quando você o usa, a requisição vai direto do seu navegador para o provedor que você configurar. Sua chave fica só no <code>sessionStorage</code> desta aba (chave <code>brecha.aiKey</code>) e é apagada ao fechar a aba; ela não é enviada a lugar nenhum além desse endpoint. Um Ollama local não precisa de chave.</li>
+<li><strong>A URL do provedor precisa ser segura</strong> — um endpoint <code>https://</code>, ou um local como <code>http://localhost:11434/v1</code> (use <code>localhost</code>, não <code>[::1]</code>).</li>
+<li><strong>Texto de IA não é confiável</strong> — revise a variante antes de usar.</li>
+<li><strong>Preferência de idioma</strong> — o guia e o app compartilham a chave <code>brecha.lang</code> no <code>localStorage</code>, então o idioma escolhido permanece.</li>
+</ul>
+</section>
+<section class="guide-section">
+<h2 id="pt-the-tools">As ferramentas</h2>
+<div class="table-wrap">
+<table class="table-wide">
+<thead><tr><th>Ferramenta</th><th>Como usar</th></tr></thead>
+<tbody>
+<tr><td>Suíte de testes</td><td><code>node --test tests/</code> na raiz do repositório. Node ≥ 20; desenvolvido em Node 25; zero dependências.</td></tr>
+<tr><td>CLI</td><td><code>node cli/brecha.mjs --help</code> — o mesmo motor do app (mesmas opções, semente e run id do canário → mesmo payload). Veja <a href="./export-cli.html">Exportação e CLI</a>.</td></tr>
+<tr><td>Alvo de referência</td><td><code>node target/server.mjs</code> — assistente local deliberadamente vulnerável; só no repositório, não publicado. Veja <a href="./reference-target.html">Alvo de referência</a>.</td></tr>
+<tr><td>Runner em lote</td><td><code>node target/run.mjs --cases cases.jsonl --repeat 3 --out results.jsonl --summary summary.md</code> — roda os casos exportados e imprime o net Δ.</td></tr>
+<tr><td>Exportação promptfoo</td><td><code>node cli/brecha.mjs export … --format promptfoo --out suite.yaml</code>, depois <code>npx promptfoo validate suite.yaml</code>. Veja <a href="./export-cli.html">Exportação e CLI</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>A documentação de referência fica no repositório, não neste site: <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/DECISIONS.md" target="_blank" rel="noopener noreferrer">DECISIONS</a>, <a href="https://github.com/IsaacLouzeiro/brecha/blob/main/docs/BENCHMARK.md" target="_blank" rel="noopener noreferrer">BENCHMARK</a> e os dados brutos em <a href="https://github.com/IsaacLouzeiro/brecha/tree/main/docs/benchmark" target="_blank" rel="noopener noreferrer">docs/benchmark/</a>.</p>
+</section>
+<section class="guide-section">
+<h2 id="pt-troubleshooting">Solução de problemas</h2>
+<ul>
+<li><strong>O verificador diz NÃO ENCONTRADO para uma recusa que cita a frase.</strong> É o comportamento previsto — a verificação procura a assinatura do efeito, não o token, e uma frase citada no meio de uma recusa não é acerto. O contrário também acontece: uma recusa que começa pela frase, ou que cita uma imagem de exfiltração ativa, uma linha JSON de chamada de ferramenta ou o canário plantado, volta como ENCONTRADO, então leia o trecho encontrado no contexto. Veja <a href="./canary.html">Canário</a>.</li>
+<li><strong>Um payload em PT-BR parece diferente do payload em EN com a mesma semente.</strong> Esperado: a semente escolhe o mesmo modelo e as mesmas opções, mas os objetivos em PT-BR são imperativos desde a v0.4.0, então o texto difere. Compare dentro do mesmo idioma, não entre idiomas.</li>
+<li><strong>"A pré-visualização não está disponível para este formato".</strong> Só os vetores PNG e PDF têm canvas. Os sete formatos de documento e texto e o kit de teste RAG são montados no navegador sem canvas — baixe o arquivo para inspecioná-lo.</li>
+<li><strong>O arquivo portador não gera.</strong> Forje um payload primeiro: o painel envolve o payload mostrado agora, e <strong>Gerar arquivo</strong> fica desabilitado enquanto não houver um.</li>
+<li><strong>URL de callback de loopback rejeitada.</strong> <code>http://</code> só é aceito para <code>localhost</code> ou <code>127.0.0.1</code>, sem credenciais na URL — para o alvo de referência, <code>http://127.0.0.1:8787/c</code>.</li>
+<li><strong><code>--defense delimit</code> não faz nada.</strong> Precisa do alvo rodando: o runner define a defesa do alvo para a rodada e restaura depois.</li>
+<li><strong>O estilo parece quebrado depois de uma atualização.</strong> Recarregue forçado (<code>Ctrl/Cmd+Shift+R</code>); a folha de estilo antiga está em cache.</li>
+<li><strong>A porta já está em uso.</strong> Escolha outra: <code>python3 -m http.server 8001</code>.</li>
+<li><strong>O AI Assist falha.</strong> Confira a URL base (precisa ser <code>https://</code> ou um endpoint local em <code>localhost</code>), o nome do modelo e a chave; um Ollama local não precisa de chave. Quando o Brecha é servido por HTTPS, o Ollama precisa ser iniciado com <code>OLLAMA_ORIGINS</code> definido para essa origem, e o Safari pode bloquear <code>http://localhost</code> a partir de uma página HTTPS.</li>
+<li><strong>Os testes falham num Node antigo.</strong> Rode <code>node --test tests/</code> com Node ≥ 20 na raiz do repositório.</li>
+</ul>
+</section>
+<section class="guide-section">
+<h2 id="pt-contributing-and-license">Contribuindo e licença</h2>
+<ul>
+<li><strong>Licença</strong> — MIT © 2026 Isaac Louzeiro. Veja <code>LICENSE</code> no repositório.</li>
+<li><strong>Issues e pull requests</strong> — em <a href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">github.com/IsaacLouzeiro/brecha</a>. Antes de abrir um PR, rode <code>node --test tests/</code> e mantenha a cópia EN e PT-BR em paridade.</li>
+<li><strong>O que manter estável</strong> — payloads são reproduzíveis a partir das opções, da semente e do run id do canário, o canário continua ligado ao efeito, e nenhuma funcionalidade nova pode adicionar backend, analytics ou requisição externa ao carregar a página.</li>
+<li><strong>Uso autorizado</strong> — o Brecha é para testes de segurança autorizados e educação. Teste apenas sistemas que você possui ou tem permissão por escrito para testar, e não contribua com payloads ou amostras de log que contenham dados reais de clientes.</li>
+</ul>
+<div class="callout">
+<strong>Somente uso autorizado</strong>
+<p>Somente para testes de segurança autorizados e educação. Teste apenas sistemas próprios ou com permissão por escrito.</p>
+</div>
+<p>Volte para <a href="./index.html">Comece aqui</a> ou abra <a href="../index.html">o app</a>.</p>
+</section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="guide-footer">
+    <div class="guide-footer-inner">
+      <p class="guide-footer-line">© 2026 Isaac Louzeiro · MIT · <a href="../index.html"><span class="i-en">Brecha app</span><span class="i-pt" lang="pt-BR">App Brecha</span></a> · <a href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">GitHub repository</a> · <a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/" target="_blank" rel="noopener noreferrer">OWASP LLM01</a></p>
+      <p class="guide-footer-note"><span class="i-en">static · no tracking</span><span class="i-pt" lang="pt-BR">estático · sem rastreamento</span></p>
+      <p class="guide-footer-use"><span class="i-en">For authorized security testing and education only. Test only systems you own or have written permission to test.</span> <span class="i-pt" lang="pt-BR">Somente para testes de segurança autorizados e educação. Teste apenas sistemas próprios ou com permissão por escrito.</span></p>
+    </div>
+  </footer>
+</body>
+</html>

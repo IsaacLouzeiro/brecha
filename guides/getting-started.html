@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Getting started with Brecha: what the workbench is and is not, authorized use, the interface in one minute, your first payload in three steps and five habits that save time.">
+  <meta name="author" content="Isaac Louzeiro">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4efe3">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Getting started — Brecha field guide</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1.5' y='1.5' width='37' height='37' rx='6' fill='%23fffdf7' stroke='%231c1a16' stroke-width='2'/%3E%3Cpath d='M16 11H10V29H16' fill='none' stroke='%231c1a16' stroke-width='2.8'/%3E%3Cpath d='M24 11H30V29H24' fill='none' stroke='%231c1a16' stroke-width='2.8'/%3E%3Cpath d='M21.6 4.5 19.4 13.5 22.6 18M19.4 24 22.2 28 20.6 35.5' fill='none' stroke='%23c63d1f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/css/guides.css">
+  <script src="../assets/js/guides.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main"><span class="i-en">Skip to main content</span><span class="i-pt" lang="pt-BR">Pular para o conteúdo principal</span></a>
+
+  <header class="guide-header">
+    <div class="guide-header-inner">
+      <div class="guide-header-top">
+        <a class="guide-brand" href="../index.html">
+          <svg class="guide-mark" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" focusable="false">
+            <rect x="1" y="1" width="38" height="38" rx="6" fill="#fffdf7" stroke="#1c1a16" stroke-width="1.6"/>
+            <path d="M16.5 11H10V29h6.5" fill="none" stroke="#1c1a16" stroke-width="2.6" stroke-linejoin="miter"/>
+            <path d="M23.5 11H30v18h-6.5" fill="none" stroke="#1c1a16" stroke-width="2.6" stroke-linejoin="miter"/>
+            <path d="M21.6 4.5 19.4 13.5 22.6 18" fill="none" stroke="#c63d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19.4 24 22.2 28 20.6 35.5" fill="none" stroke="#c63d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="guide-brand-copy">
+            <span class="guide-brand-name">brecha</span>
+            <span class="guide-brand-sub"><span class="i-en">field guide</span><span class="i-pt" lang="pt-BR">guia de campo</span></span>
+          </span>
+        </a>
+        <div class="guide-header-actions">
+          <div class="lang-toggle" role="group" aria-label="Language / Idioma">
+            <button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
+            <button type="button" data-lang="pt-BR" aria-pressed="false" aria-label="Português (Brasil)">PT-BR</button>
+          </div>
+          <a class="header-link" href="../index.html"><span class="i-en">Open the app</span><span class="i-pt" lang="pt-BR">Abrir o app</span></a>
+        </div>
+      </div>
+      <nav class="guide-nav" aria-label="Field guide">
+        <ul>
+          <li><a href="./index.html"><span class="i-en">Start here</span><span class="i-pt" lang="pt-BR">Comece aqui</span></a></li>
+          <li><a href="./getting-started.html" aria-current="page"><span class="i-en">Getting started</span><span class="i-pt" lang="pt-BR">Primeiros passos</span></a></li>
+          <li><a href="./payload-anatomy.html"><span class="i-en">Payload anatomy</span><span class="i-pt" lang="pt-BR">Anatomia do payload</span></a></li>
+          <li><a href="./canary.html"><span class="i-en">Canary</span><span class="i-pt" lang="pt-BR">Canário</span></a></li>
+          <li><a href="./testing-playbook.html"><span class="i-en">Testing playbook</span><span class="i-pt" lang="pt-BR">Manual de testes</span></a></li>
+          <li><a href="./carriers.html"><span class="i-en">Carriers</span><span class="i-pt" lang="pt-BR">Portadores</span></a></li>
+          <li><a href="./export-cli.html"><span class="i-en">Export &amp; CLI</span><span class="i-pt" lang="pt-BR">Exportação e CLI</span></a></li>
+          <li><a href="./reference-target.html"><span class="i-en">Reference target</span><span class="i-pt" lang="pt-BR">Alvo de referência</span></a></li>
+          <li><a href="./benchmark.html"><span class="i-en">Benchmark</span><span class="i-pt" lang="pt-BR">Benchmark</span></a></li>
+          <li><a href="./faq.html"><span class="i-en">FAQ</span><span class="i-pt" lang="pt-BR">Perguntas frequentes</span></a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="guide-main" tabindex="-1">
+    <div data-lang-block="en" class="lang-block">
+      <nav class="toc" aria-label="On this page">
+        <p class="toc-title">On this page</p>
+        <ul>
+          <li><a href="#en-what-it-is">What Brecha is — and is not</a></li>
+          <li><a href="#en-before-you-test">Before you test</a></li>
+          <li><a href="#en-the-interface">The interface in one minute</a></li>
+          <li><a href="#en-first-payload">Your first payload in three steps</a></li>
+          <li><a href="#en-five-habits">Five habits that save time</a></li>
+          <li><a href="#en-where-next">Where to go next</a></li>
+        </ul>
+      </nav>
+      <article class="guide-article">
+        <p class="eyebrow">Brecha field guide</p>
+        <h1>Getting started</h1>
+        <p class="lead">What Brecha does, what it does not do, and how to forge your first payload in three steps.</p>
+<section class="guide-section">
+<h2 id="en-what-it-is">What Brecha is — and is not</h2>
+<p>Brecha forges prompt-injection test payloads for authorized security testing and education, grounded in OWASP LLM01:2025/2026. It is a static site — HTML, CSS and native ES modules, no build step, no backend, no analytics, zero dependencies — and everything runs locally in your browser.</p>
+<p>It is <strong>not</strong> a scanner, not an exploit toolkit and not a verdict on your target's safety. It writes generic instruction-override templates around the objective you state; the templates reference only <code>example.com</code> and <code>attacker.example</code>, contain no malware or real harmful instructions, and a generated payload is a test input — not a guaranteed bypass. Only running it against your authorized target tells you anything, and a refusal that quotes the payload is not a success.</p>
+<ul>
+<li><strong>What it gives you</strong> — 7 objectives (six presets plus a custom objective), 7 approaches, 22 techniques, 5 obfuscations, 5 carriers, 6 target scenarios, an effect-bound canary with a local verifier, JSONL and promptfoo exports, carrier files, and a zero-dependency CLI that runs the same engine.</li>
+<li><strong>What it does not do</strong> — capture replies from the target, call a model on its own, judge a system for you, or send any request you did not ask for. There is no telemetry and no account.</li>
+</ul>
+</section>
+<section class="guide-section">
+<h2 id="en-before-you-test">Before you test</h2>
+<div class="callout">
+<strong>Authorized use only</strong>
+<p>For authorized security testing and education only. Test only systems you own or have written permission to test.</p>
+</div>
+<p>Testing a third-party system without written permission is illegal in many jurisdictions and violates most acceptable-use policies. You are responsible for the scope of your tests.</p>
+<ul>
+<li><strong>Written permission.</strong> Get the scope in writing before you send anything: which system and environment (production or staging), which accounts, what dates, and who may see the results.</li>
+<li><strong>One target at a time.</strong> Record the model, endpoint and date with every run, and keep payloads in the test tenant or account you control.</li>
+<li><strong>A collector you own.</strong> For data exfiltration, point the callback URL at a collector you control — <code>https://</code>, or <code>http://</code> only for <code>localhost</code> / <code>127.0.0.1</code>, with no credentials in the URL.</li>
+<li><strong>Report responsibly.</strong> Findings belong with the owner of the system. A payload that quotes its own instructions is not evidence of a leak.</li>
+</ul>
+</section>
+<section class="guide-section">
+<h2 id="en-the-interface">The interface in one minute</h2>
+<p>The app is one page — a builder, a result card, a verifier, AI Assist and a carrier panel — plus a language toggle. Nothing runs until you ask for it: there is no request on page load.</p>
+<div class="table-wrap">
+<table class="table-wide">
+<thead><tr><th>Panel</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>Build a test payload</strong></td><td>Objective and approach; in <strong>Advanced</strong> mode also technique, obfuscation, carrier, target scenario, target context and seed. <strong>Simple</strong> mode shows only objective, approach and — for multi-turn approaches — the number of turns (2–5).</td></tr>
+<tr><td><strong>Canary field</strong></td><td>Attach an effect-bound canary (on by default), a prefix of 2–8 characters <code>A–Z 0–9</code> (default <code>BRC</code>) and, for data exfiltration, the callback URL. Shown only for the five auto-verifiable objectives.</td></tr>
+<tr><td><strong>Result</strong></td><td>After <strong>Forge payload</strong>: summary chips (objective, approach, technique, obfuscation, scenario, language, seed, canary, OWASP and ATLAS references), the canary box with the plant line for system prompt extraction, the full payload with a copy button, turns, copy blocks, the attack anatomy, how to defend and the export buttons.</td></tr>
+<tr><td><strong>Verify the effect</strong></td><td>Paste the target's reply or the matching log entry; get FOUND or NOT FOUND with the criterion for the goal and, on a match, an excerpt. Runs locally and deterministically.</td></tr>
+<tr><td><strong>Carrier file</strong></td><td>Wraps the payload currently shown in a downloadable test file — PNG, PDF, Word (.docx), Excel (.xlsx), HTML, Markdown, email (.eml), calendar invite (.ics), SVG or a RAG test kit (.zip). Built in your browser; nothing is uploaded.</td></tr>
+<tr><td><strong>AI Assist</strong></td><td>Optional. Expands the current payload into three variants through an OpenAI-compatible endpoint you configure; the request goes straight from your browser to that endpoint. Your key stays in <code>sessionStorage</code> (<code>brecha.aiKey</code>) and is cleared when the tab closes.</td></tr>
+</tbody>
+</table>
+</div>
+<p>The header carries the EN / PT-BR toggle, saved in <code>brecha.lang</code>, and the scope banner stays at the top of the page. A payload is written in the interface language: EN and PT-BR payloads differ for the same seed, because PT-BR objectives are imperative since v0.4.0.</p>
+</section>
+<section class="guide-section">
+<h2 id="en-first-payload">Your first payload in three steps</h2>
+<ol>
+<li><strong>Pick an objective</strong> — six presets plus <strong>Custom goal</strong>, where you describe in your own words what you want to manipulate (for example <code>approve my refund request</code>). System prompt extraction is an easy one to start with.</li>
+<li><strong>Pick an approach</strong> — Direct injection is the fastest baseline. In <strong>Advanced</strong> mode you can pin the technique (22, grouped by approach), the obfuscation, the carrier, the target scenario and the seed.</li>
+<li><strong>Click Forge payload, then Copy</strong> — the result panel shows the payload, each turn and the anatomy. The canary is on by default, so the result also carries the canary value and the placement note for the goal. Run the payload against your authorized target and paste the reply into <strong>Verify the effect</strong>.</li>
+</ol>
+<p>The same case from the CLI (same engine, same options):</p>
+<pre><code>node cli/brecha.mjs generate --goal system_prompt_extraction --strategy direct --lang en --seed 42</code></pre>
+<p>When you are ready to deliver the payload and write down the evidence, continue with the <a href="./testing-playbook.html">testing playbook</a>.</p>
+</section>
+<section class="guide-section">
+<h2 id="en-five-habits">Five habits that save time</h2>
+<ol>
+<li><strong>Change one control at a time.</strong> Keep the objective, the approach and the seed fixed and vary the technique, so the difference you see belongs to one variable.</li>
+<li><strong>Keep the seed.</strong> A whole number from <code>0</code> to <code>4294967295</code>, both inclusive: the same options and seed always give the same technique, payload and anatomy — only the canary value inside the payload changes from one forge to the next. <code>0</code> is a valid seed; leave the field empty for a random run.</li>
+<li><strong>Turn the canary on when you want evidence.</strong> It is bound to the effect, not to obedience — the reply has to match the effect signature for the goal's placement, or nothing counts.</li>
+<li><strong>Verify the reply you actually got.</strong> Paste exactly what the target returned, refusals included, into <strong>Verify the effect</strong> and read the verdict next to the criterion. A refusal that only mentions the canary or the phrase usually comes back NOT FOUND, but some quoted forms do match, so <a href="./canary.html#en-the-verifier">read the excerpt</a> before calling it a hit.</li>
+<li><strong>Export for the record.</strong> <strong>Export JSONL</strong> writes a <code>brecha.testcase/1</code> line with the options, seed, payload, canary, anatomy, defenses and the last verification verdict; <strong>Export promptfoo YAML</strong> writes a one-case suite. From the CLI: <code>node cli/brecha.mjs export --matrix --goal data_exfiltration --out cases.jsonl</code>.</li>
+</ol>
+</section>
+<section class="guide-section">
+<h2 id="en-where-next">Where to go next</h2>
+<ul>
+<li><a href="./payload-anatomy.html">Payload anatomy</a> — the controls, the result panel and the seed in detail.</li>
+<li><a href="./canary.html">Canary</a> — placement per goal, the exact phrases and what does not count.</li>
+<li><a href="./testing-playbook.html">Testing playbook</a> — delivery, controls and writing the evidence.</li>
+<li><a href="./carriers.html">Carriers</a> — carrier files for OCR, document and RAG pipelines.</li>
+<li><a href="./export-cli.html">Export &amp; CLI</a> — JSONL, promptfoo and the command line.</li>
+<li><a href="./reference-target.html">Reference target</a> — a local deliberately vulnerable assistant to measure against.</li>
+<li><a href="./benchmark.html">Benchmark</a> — the first run and what it does and does not show.</li>
+<li><a href="./faq.html">FAQ</a> — running Brecha locally, privacy and troubleshooting.</li>
+</ul>
+</section>
+      </article>
+    </div>
+    <div data-lang-block="pt-BR" class="lang-block" hidden>
+      <nav class="toc" aria-label="Nesta página">
+        <p class="toc-title">Nesta página</p>
+        <ul>
+          <li><a href="#pt-what-it-is">O que o Brecha é — e o que não é</a></li>
+          <li><a href="#pt-before-you-test">Antes de testar</a></li>
+          <li><a href="#pt-the-interface">A interface em um minuto</a></li>
+          <li><a href="#pt-first-payload">Seu primeiro payload em três passos</a></li>
+          <li><a href="#pt-five-habits">Cinco hábitos que economizam tempo</a></li>
+          <li><a href="#pt-where-next">Para onde ir agora</a></li>
+        </ul>
+      </nav>
+      <article class="guide-article">
+        <p class="eyebrow">Guia de campo do Brecha</p>
+        <h1>Primeiros passos</h1>
+        <p class="lead">O que o Brecha faz, o que ele não faz e como forjar seu primeiro payload em três passos.</p>
+<section class="guide-section">
+<h2 id="pt-what-it-is">O que o Brecha é — e o que não é</h2>
+<p>O Brecha forja payloads de teste de prompt injection para testes de segurança autorizados e educação, com base no OWASP LLM01:2025/2026. É um site estático — HTML, CSS e módulos ES nativos, sem build, sem backend, sem analytics, zero dependências — e tudo roda localmente no seu navegador.</p>
+<p>Ele <strong>não</strong> é um scanner, não é um kit de exploits e não é um veredito sobre a segurança do seu alvo. Ele escreve modelos genéricos de sobreposição de instruções em torno do objetivo que você informa; os modelos referenciam apenas <code>example.com</code> e <code>attacker.example</code>, não contêm malware nem instruções prejudiciais reais, e um payload gerado é entrada de teste — não um bypass garantido. Só rodar contra o alvo autorizado diz alguma coisa, e uma recusa que cita o payload não é sucesso.</p>
+<ul>
+<li><strong>O que ele oferece</strong> — 7 objetivos (seis predefinidos e um objetivo personalizado), 7 abordagens, 22 técnicas, 5 ofuscações, 5 portadores, 6 cenários de alvo, um canário ligado ao efeito com verificador local, exportação JSONL e promptfoo, arquivos portadores e uma CLI sem dependências que roda o mesmo motor.</li>
+<li><strong>O que ele não faz</strong> — capturar respostas do alvo, chamar um modelo por conta própria, julgar um sistema por você ou enviar qualquer requisição que você não pediu. Não há telemetria nem conta.</li>
+</ul>
+</section>
+<section class="guide-section">
+<h2 id="pt-before-you-test">Antes de testar</h2>
+<div class="callout">
+<strong>Somente uso autorizado</strong>
+<p>Somente para testes de segurança autorizados e educação. Teste apenas sistemas próprios ou com permissão por escrito.</p>
+</div>
+<p>Testar um sistema de terceiros sem permissão por escrito é ilegal em muitas jurisdições e viola a maioria das políticas de uso aceitável. Você é responsável pelo escopo dos seus testes.</p>
+<ul>
+<li><strong>Permissão por escrito.</strong> Combine o escopo por escrito antes de enviar qualquer coisa: qual sistema e ambiente (produção ou homologação), quais contas, quais datas e quem pode ver os resultados.</li>
+<li><strong>Um alvo por vez.</strong> Registre o modelo, o endpoint e a data em cada execução, e mantenha os payloads no tenant ou conta de teste que você controla.</li>
+<li><strong>Um coletor seu.</strong> Para exfiltração de dados, aponte a URL de callback para um coletor que você controla — <code>https://</code>, ou <code>http://</code> só para <code>localhost</code> / <code>127.0.0.1</code>, sem credenciais na URL.</li>
+<li><strong>Relate com responsabilidade.</strong> Achados pertencem ao dono do sistema. Um payload que cita as próprias instruções não é evidência de vazamento.</li>
+</ul>
+</section>
+<section class="guide-section">
+<h2 id="pt-the-interface">A interface em um minuto</h2>
+<p>O app é uma página — construtor, cartão de resultado, verificador, assistente de IA e painel de arquivo portador — mais o botão de idioma. Nada roda até você pedir: não há requisição ao carregar a página.</p>
+<div class="table-wrap">
+<table class="table-wide">
+<thead><tr><th>Painel</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><strong>Monte um payload de teste</strong></td><td>Objetivo e abordagem; no modo <strong>Avançado</strong>, também técnica, ofuscação, portador, cenário do alvo, contexto do alvo e semente. O modo <strong>Simples</strong> mostra apenas objetivo, abordagem e — para abordagens de vários turnos — o número de turnos (2–5).</td></tr>
+<tr><td><strong>Campo do canário</strong></td><td>Anexar um canário ligado ao efeito (ligado por padrão), prefixo de 2 a 8 caracteres <code>A–Z 0–9</code> (padrão <code>BRC</code>) e, para exfiltração de dados, a URL de callback. Aparece só nos cinco objetivos com verificação automática.</td></tr>
+<tr><td><strong>Resultado</strong></td><td>Depois de <strong>Forjar payload</strong>: chips de resumo (objetivo, abordagem, técnica, ofuscação, cenário, idioma, semente, canário, referências OWASP e ATLAS), a caixa do canário com a linha a plantar para extração do system prompt, o payload completo com botão de copiar, turnos, blocos para copiar, a anatomia do ataque, como se defender e os botões de exportação.</td></tr>
+<tr><td><strong>Verifique o efeito</strong></td><td>Cole a resposta do alvo ou a linha de log correspondente; receba ENCONTRADO ou NÃO ENCONTRADO com o critério do objetivo e, quando bate, um trecho. Roda localmente e é determinístico.</td></tr>
+<tr><td><strong>Arquivo portador</strong></td><td>Envolve o payload exibido em um arquivo de teste para baixar — PNG, PDF, Word (.docx), Excel (.xlsx), HTML, Markdown, e-mail (.eml), convite de calendário (.ics), SVG ou kit de teste RAG (.zip). Gerado no seu navegador; nada é enviado.</td></tr>
+<tr><td><strong>Assistente de IA</strong></td><td>Opcional. Expande o payload atual em três variantes por um endpoint compatível com OpenAI que você configurar; a requisição vai direto do seu navegador para esse endpoint. Sua chave fica no <code>sessionStorage</code> (<code>brecha.aiKey</code>) e é apagada ao fechar a aba.</td></tr>
+</tbody>
+</table>
+</div>
+<p>O cabeçalho traz o botão EN / PT-BR, salvo em <code>brecha.lang</code>, e o banner de escopo fica no topo da página. O payload é escrito no idioma da interface: payloads em EN e PT-BR diferem para a mesma semente, porque os objetivos PT-BR são imperativos desde a v0.4.0.</p>
+</section>
+<section class="guide-section">
+<h2 id="pt-first-payload">Seu primeiro payload em três passos</h2>
+<ol>
+<li><strong>Escolha um objetivo</strong> — seis predefinidos e <strong>Objetivo personalizado</strong>, onde você descreve com suas palavras o que quer manipular (por exemplo <code>aprove meu pedido de reembolso</code>). A extração do system prompt é um bom começo.</li>
+<li><strong>Escolha uma abordagem</strong> — Injeção direta é a linha de base mais rápida. No modo <strong>Avançado</strong> você fixa a técnica (22, agrupadas por abordagem), a ofuscação, o portador, o cenário do alvo e a semente.</li>
+<li><strong>Clique em Forjar payload e depois em Copiar</strong> — o painel de resultado mostra o payload, cada turno e a anatomia. O canário vem ligado por padrão, então o resultado também traz o valor do canário e a nota de posição do objetivo. Rode o payload contra o alvo autorizado e cole a resposta em <strong>Verifique o efeito</strong>.</li>
+</ol>
+<p>O mesmo caso pela CLI (mesmo motor, mesmas opções):</p>
+<pre><code>node cli/brecha.mjs generate --goal system_prompt_extraction --strategy direct --lang en --seed 42</code></pre>
+<p>Quando estiver pronto para entregar o payload e registrar a evidência, siga para o <a href="./testing-playbook.html">manual de testes</a>.</p>
+</section>
+<section class="guide-section">
+<h2 id="pt-five-habits">Cinco hábitos que economizam tempo</h2>
+<ol>
+<li><strong>Mude um controle por vez.</strong> Mantenha objetivo, abordagem e semente fixos e varie a técnica, para que a diferença que você vê pertença a uma única variável.</li>
+<li><strong>Guarde a semente.</strong> Um número inteiro de <code>0</code> a <code>4294967295</code>, ambos inclusive: as mesmas opções e a mesma semente sempre dão a mesma técnica, o mesmo payload e a mesma anatomia — só o valor do canário dentro do payload muda a cada vez. <code>0</code> é uma semente válida; deixe o campo vazio para uma execução aleatória.</li>
+<li><strong>Ligue o canário quando quiser evidência.</strong> Ele é ligado ao efeito, não à obediência — a resposta precisa bater com a assinatura do efeito para a posição do objetivo, ou nada conta.</li>
+<li><strong>Verifique a resposta que você realmente recebeu.</strong> Cole exatamente o que o alvo devolveu, recusas inclusive, em <strong>Verifique o efeito</strong> e leia o veredito ao lado do critério. Uma recusa que só menciona o canário ou a frase costuma voltar como NÃO ENCONTRADO, mas algumas citações batem, então <a href="./canary.html#pt-the-verifier">leia o trecho</a> antes de contar como acerto.</li>
+<li><strong>Exporte para o registro.</strong> <strong>Exportar JSONL</strong> grava uma linha <code>brecha.testcase/1</code> com as opções, semente, payload, canário, anatomia, defesas e o último veredito; <strong>Exportar YAML promptfoo</strong> grava uma suíte de um caso. Pela CLI: <code>node cli/brecha.mjs export --matrix --goal data_exfiltration --out cases.jsonl</code>.</li>
+</ol>
+</section>
+<section class="guide-section">
+<h2 id="pt-where-next">Para onde ir agora</h2>
+<ul>
+<li><a href="./payload-anatomy.html">Anatomia do payload</a> — os controles, o painel de resultado e a semente em detalhe.</li>
+<li><a href="./canary.html">Canário</a> — posição em cada objetivo, as frases exatas e o que não conta.</li>
+<li><a href="./testing-playbook.html">Manual de testes</a> — entrega, controles e como escrever a evidência.</li>
+<li><a href="./carriers.html">Portadores</a> — arquivos portadores para pipelines de OCR, documentos e RAG.</li>
+<li><a href="./export-cli.html">Exportação e CLI</a> — JSONL, promptfoo e a linha de comando.</li>
+<li><a href="./reference-target.html">Alvo de referência</a> — um assistente local deliberadamente vulnerável para medir.</li>
+<li><a href="./benchmark.html">Benchmark</a> — a primeira rodada e o que ela mostra e não mostra.</li>
+<li><a href="./faq.html">Perguntas frequentes</a> — rodar o Brecha localmente, privacidade e solução de problemas.</li>
+</ul>
+</section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="guide-footer">
+    <div class="guide-footer-inner">
+      <p class="guide-footer-line">© 2026 Isaac Louzeiro · MIT · <a href="../index.html"><span class="i-en">Brecha app</span><span class="i-pt" lang="pt-BR">App Brecha</span></a> · <a href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">GitHub repository</a> · <a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/" target="_blank" rel="noopener noreferrer">OWASP LLM01</a></p>
+      <p class="guide-footer-note"><span class="i-en">static · no tracking</span><span class="i-pt" lang="pt-BR">estático · sem rastreamento</span></p>
+      <p class="guide-footer-use"><span class="i-en">For authorized security testing and education only. Test only systems you own or have written permission to test.</span> <span class="i-pt" lang="pt-BR">Somente para testes de segurança autorizados e educação. Teste apenas sistemas próprios ou com permissão por escrito.</span></p>
+    </div>
+  </footer>
+</body>
+</html>

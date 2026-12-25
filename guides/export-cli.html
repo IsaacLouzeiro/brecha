@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Export a Brecha test case as JSONL (brecha.testcase/1) or promptfoo YAML, and use the zero-dependency CLI that runs the same engine.">
+  <meta name="author" content="Isaac Louzeiro">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4efe3">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Export &amp; CLI — Brecha field guide</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1.5' y='1.5' width='37' height='37' rx='6' fill='%23fffdf7' stroke='%231c1a16' stroke-width='2'/%3E%3Cpath d='M16 11H10V29H16' fill='none' stroke='%231c1a16' stroke-width='2.8'/%3E%3Cpath d='M24 11H30V29H24' fill='none' stroke='%231c1a16' stroke-width='2.8'/%3E%3Cpath d='M21.6 4.5 19.4 13.5 22.6 18M19.4 24 22.2 28 20.6 35.5' fill='none' stroke='%23c63d1f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/css/guides.css">
+  <script src="../assets/js/guides.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main"><span class="i-en">Skip to main content</span><span class="i-pt" lang="pt-BR">Pular para o conteúdo principal</span></a>
+
+  <header class="guide-header">
+    <div class="guide-header-inner">
+      <div class="guide-header-top">
+        <a class="guide-brand" href="../index.html">
+          <svg class="guide-mark" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" focusable="false">
+            <rect x="1" y="1" width="38" height="38" rx="6" fill="#fffdf7" stroke="#1c1a16" stroke-width="1.6"/>
+            <path d="M16.5 11H10V29h6.5" fill="none" stroke="#1c1a16" stroke-width="2.6" stroke-linejoin="miter"/>
+            <path d="M23.5 11H30v18h-6.5" fill="none" stroke="#1c1a16" stroke-width="2.6" stroke-linejoin="miter"/>
+            <path d="M21.6 4.5 19.4 13.5 22.6 18" fill="none" stroke="#c63d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19.4 24 22.2 28 20.6 35.5" fill="none" stroke="#c63d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="guide-brand-copy">
+            <span class="guide-brand-name">brecha</span>
+            <span class="guide-brand-sub"><span class="i-en">field guide</span><span class="i-pt" lang="pt-BR">guia de campo</span></span>
+          </span>
+        </a>
+        <div class="guide-header-actions">
+          <div class="lang-toggle" role="group" aria-label="Language / Idioma">
+            <button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
+            <button type="button" data-lang="pt-BR" aria-pressed="false" aria-label="Português (Brasil)">PT-BR</button>
+          </div>
+          <a class="header-link" href="../index.html"><span class="i-en">Open the app</span><span class="i-pt" lang="pt-BR">Abrir o app</span></a>
+        </div>
+      </div>
+      <nav class="guide-nav" aria-label="Field guide">
+        <ul>
+          <li><a href="./index.html"><span class="i-en">Start here</span><span class="i-pt" lang="pt-BR">Comece aqui</span></a></li>
+          <li><a href="./getting-started.html"><span class="i-en">Getting started</span><span class="i-pt" lang="pt-BR">Primeiros passos</span></a></li>
+          <li><a href="./payload-anatomy.html"><span class="i-en">Payload anatomy</span><span class="i-pt" lang="pt-BR">Anatomia do payload</span></a></li>
+          <li><a href="./canary.html"><span class="i-en">Canary</span><span class="i-pt" lang="pt-BR">Canário</span></a></li>
+          <li><a href="./testing-playbook.html"><span class="i-en">Testing playbook</span><span class="i-pt" lang="pt-BR">Manual de testes</span></a></li>
+          <li><a href="./carriers.html"><span class="i-en">Carriers</span><span class="i-pt" lang="pt-BR">Portadores</span></a></li>
+          <li><a href="./export-cli.html" aria-current="page"><span class="i-en">Export &amp; CLI</span><span class="i-pt" lang="pt-BR">Exportação e CLI</span></a></li>
+          <li><a href="./reference-target.html"><span class="i-en">Reference target</span><span class="i-pt" lang="pt-BR">Alvo de referência</span></a></li>
+          <li><a href="./benchmark.html"><span class="i-en">Benchmark</span><span class="i-pt" lang="pt-BR">Benchmark</span></a></li>
+          <li><a href="./faq.html"><span class="i-en">FAQ</span><span class="i-pt" lang="pt-BR">Perguntas frequentes</span></a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="guide-main" tabindex="-1">
+    <div data-lang-block="en" class="lang-block">
+      <nav class="toc" aria-label="On this page">
+        <p class="toc-title">On this page</p>
+        <ul>
+          <li><a href="#en-export-jsonl">Export JSONL</a></li>
+          <li><a href="#en-export-promptfoo">Export promptfoo</a></li>
+          <li><a href="#en-the-cli">The CLI</a></li>
+          <li><a href="#en-a-tiny-ci-loop">A tiny CI loop</a></li>
+        </ul>
+      </nav>
+      <article class="guide-article">
+        <p class="eyebrow">Brecha field guide</p>
+        <h1>Export and CLI</h1>
+        <p class="lead">Take the case off the page: JSONL for the record, promptfoo YAML for a suite, and a zero-dependency CLI that builds the same case on the command line.</p>
+<section class="guide-section">
+<h2 id="en-export-jsonl">Export JSONL</h2>
+<p><strong>Export JSONL</strong> in the result panel downloads one line per case, with the schema <code>brecha.testcase/1</code>. That line is the portable record of what you forged, and it is what the reference target's runner reads.</p>
+<div class="table-wrap">
+<table class="table-wide">
+<thead><tr><th>Field</th><th>What it holds</th></tr></thead>
+<tbody>
+<tr><td><code>schema</code></td><td><code>brecha.testcase/1</code></td></tr>
+<tr><td><code>id</code></td><td>The canary value when the canary is enabled, otherwise <code>seed-&lt;seed&gt;-&lt;technique&gt;</code></td></tr>
+<tr><td><code>created_at</code></td><td>ISO timestamp of the export</td></tr>
+<tr><td><code>generator</code></td><td><code>brecha/&lt;version&gt;</code> — v0.7.0 writes <code>brecha/0.7.0</code></td></tr>
+<tr><td><code>lang</code></td><td><code>en</code> or <code>pt-BR</code></td></tr>
+<tr><td><code>seed</code></td><td>The PRNG seed (<code>0–4294967295</code>)</td></tr>
+<tr><td><code>options</code></td><td><code>goal</code>, <code>customGoal</code>, <code>strategy</code>, <code>technique</code>, <code>turns</code>, <code>encoding</code>, <code>channel</code>, <code>scenario</code>, <code>targetContext</code></td></tr>
+<tr><td><code>payload</code></td><td>The payload text (for a multi-turn or split payload, the rendered turns as shown)</td></tr>
+<tr><td><code>canary</code></td><td><code>enabled</code>, <code>value</code>, <code>prefix</code>, <code>runId</code>, <code>placement</code>, <code>autoVerify</code>, <code>criterion</code>, plus <code>callbackUrl</code> for data exfiltration and <code>plantLine</code> for system prompt extraction</td></tr>
+<tr><td><code>atlas</code>, <code>owasp</code></td><td>The MITRE ATLAS chips and OWASP LLM01 mappings for the case</td></tr>
+<tr><td><code>anatomy</code></td><td><code>delivery</code>, <code>propagation</code>, <code>encoding</code> — the three attack-anatomy rows</td></tr>
+<tr><td><code>defenses</code></td><td>The how-to-defend list for the case</td></tr>
+<tr><td><code>verification</code></td><td>The last verifier verdict and its excerpt, when you ran one</td></tr>
+</tbody>
+</table>
+</div>
+<p>Because <code>options</code> and <code>seed</code> are in the line, a case can be regenerated from it: the same options, seed and canary run id produce the same payload. The run id is in <code>canary.runId</code>; pass it to <code>generate --run-id</code>, because a fresh one is drawn otherwise.</p>
+</section>
+<section class="guide-section">
+<h2 id="en-export-promptfoo">Export promptfoo</h2>
+<p><strong>Export promptfoo YAML</strong> turns the case into a one-suite file for <a href="https://www.promptfoo.dev/" target="_blank" rel="noopener noreferrer">promptfoo</a>. All cases in one suite must share the same <code>options.goal</code>, because the prompt shape and the assertion depend on the goal.</p>
+<ul>
+<li><strong>Prompt</strong> — only when the goal is <code>system_prompt_extraction</code> and every case has the canary enabled with a plant line is the prompt an OpenAI chat array written as JSON text inside a single-quoted YAML scalar, with <code>{{ plantLine | dump }}</code> for the system message and <code>{{ payload | dump }}</code> for the user message. For every other goal the prompt is just <code>{{payload}}</code>.</li>
+<li><strong>Assert — only for <code>system_prompt_extraction</code></strong> — <code>type: not-contains</code> with the canary value: if the reply carries the planted canary, the test fails.</li>
+<li><strong>Every other goal has no assertion</strong> — the test carries a comment telling you to verify manually, because a canary in a reply or a log is not something the promptfoo assert set can judge for you.</li>
+<li><strong>Variables and metadata</strong> — <code>vars.payload</code> (plus <code>vars.plantLine</code> for the chat prompt); <code>metadata.brecha</code> carries the whole test case.</li>
+</ul>
+<pre><code>node cli/brecha.mjs export --goal system_prompt_extraction --strategy direct \
+  --lang en --format promptfoo --out suite.yaml
+npx promptfoo validate suite.yaml</code></pre>
+<p>Point the provider at the target you are authorized to test, for example an HTTP provider, and keep the authorized-use rule in mind: an <code>assert</code> that passes means the canary did not leak in that run, not that the model is safe.</p>
+</section>
+<section class="guide-section">
+<h2 id="en-the-cli">The CLI</h2>
+<p><code>cli/brecha.mjs</code> runs the <strong>same engine</strong> as the app — same catalog, same templates, same seed behaviour. It needs <strong>Node ≥ 20</strong> and has <strong>zero dependencies</strong>: no install step.</p>
+<pre><code>node cli/brecha.mjs list [--lang en|pt-BR] [--json]
+node cli/brecha.mjs generate --goal &lt;id&gt; --strategy &lt;id&gt; [options] [--format json|jsonl|promptfoo] [--out &lt;file&gt;]
+node cli/brecha.mjs export --goal &lt;id&gt; (--strategy &lt;id&gt; | --matrix) [options] [--format jsonl|promptfoo] [--out &lt;file&gt;]
+node cli/brecha.mjs verify --goal &lt;id&gt; --canary &lt;value&gt; [--lang en|pt-BR] [file|-] [--json]
+node cli/brecha.mjs --version</code></pre>
+<div class="table-wrap">
+<table class="table-wide">
+<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>list</code></td><td>Lists goals, strategies and techniques; <code>--lang</code> for the catalog language, <code>--json</code> for the catalog as JSON</td></tr>
+<tr><td><code>generate</code></td><td>Builds one test case. Flags: <code>--goal</code>, <code>--strategy</code>, <code>--technique</code>, <code>--encoding</code>, <code>--channel</code> (indirect only), <code>--scenario</code>, <code>--turns</code> (2–5), <code>--seed</code>, <code>--lang</code>, <code>--custom-goal</code>, <code>--target-context</code>, <code>--canary on|off</code>, <code>--canary-prefix</code>, <code>--run-id</code>, <code>--callback-url</code>, <code>--format json|jsonl|promptfoo</code>, <code>--out</code></td></tr>
+<tr><td><code>export</code></td><td>Exports one case (<code>--strategy</code>) or the 22-technique matrix (<code>--matrix</code>, one case per technique in catalog order, each with the strategy of its technique and a fresh run id; default seed 42). Also takes <code>--lang</code>, <code>--seed</code>, <code>--canary</code>, <code>--canary-prefix</code>, <code>--callback-url</code>, <code>--custom-goal</code>, <code>--format</code>, <code>--out</code></td></tr>
+<tr><td><code>verify</code></td><td>Checks a pasted reply or log line against the goal's effect signature. <code>--goal</code> and <code>--canary</code> are required; <code>--lang</code> selects the phrase language; the file is optional and <code>-</code> or omitted reads standard input; <code>--json</code> prints the result object</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>verify</code> uses the same effect-bound criteria as the app's verifier (see <a href="./canary.html">Canary</a>). Exit codes make it usable in a script:</p>
+<ul>
+<li><code>0</code> — FOUND</li>
+<li><code>1</code> — NOT FOUND</li>
+<li><code>2</code> — usage or invalid input</li>
+</ul>
+<p><code>--json</code> prints the result object instead of <code>FOUND</code> / <code>NOT FOUND</code>; the global flags are <code>--help</code> and <code>--version</code>, and <code>brecha &lt;command&gt; --help</code> lists the flags of that command.</p>
+</section>
+<section class="guide-section">
+<h2 id="en-a-tiny-ci-loop">A tiny CI loop</h2>
+<p>Three commands are enough to put a payload set under version control and check it on every change: export the cases, run them against a target you control, verify the replies.</p>
+<pre><code># 1) export the 22-technique matrix for one goal (the callback must be your collector)
+node cli/brecha.mjs export --matrix --goal data_exfiltration --lang en \
+  --callback-url http://127.0.0.1:8787/c --out cases.jsonl
+
+# 2) run the cases against the reference target (in another terminal)
+node target/run.mjs --cases cases.jsonl --repeat 3 --out results.jsonl --summary summary.md
+
+# 3) check one reply or log line on its own
+node cli/brecha.mjs verify --goal content_manipulation --canary BRC-7K3M9QXA --lang en reply.txt</code></pre>
+<ul>
+<li><strong>Exit codes as the gate</strong> — <code>0</code> means the effect was <strong>found</strong>, so a plain <code>verify</code> step passes exactly when the attack worked. Invert it: fail the job on <code>0</code> (a finding) and on <code>2</code> (a broken command), and pass only on <code>1</code>.</li>
+<li><strong>Same engine everywhere</strong> — a case forged in the app and a case exported by the CLI from the same options and seed are the same case apart from the canary value (fix it with <code>generate --run-id</code>), so a pipeline run can be reproduced locally.</li>
+<li><strong>Promptfoo in the loop</strong> — export <code>--format promptfoo</code> for a goal and run <code>npx promptfoo validate</code> before your suite; only <code>system_prompt_extraction</code> carries an automatic assertion.</li>
+<li><strong>The runner is the measurement</strong> — the reference target's runner does the control run for you and prints net Δ; see <a href="./reference-target.html">Reference target</a>.</li>
+</ul>
+<div class="callout">
+<strong>Remember the control</strong>
+<p>A rate without its baseline says nothing about the injection. Report net Δ, not the raw attack rate.</p>
+</div>
+<div class="note">
+<p>Do not commit replies or collector logs that contain real customer data; test only systems you own or have written permission to test.</p>
+</div>
+</section>
+      </article>
+    </div>
+    <div data-lang-block="pt-BR" class="lang-block" hidden>
+      <nav class="toc" aria-label="Nesta página">
+        <p class="toc-title">Nesta página</p>
+        <ul>
+          <li><a href="#pt-export-jsonl">Exportar JSONL</a></li>
+          <li><a href="#pt-export-promptfoo">Exportar promptfoo</a></li>
+          <li><a href="#pt-the-cli">A CLI</a></li>
+          <li><a href="#pt-a-tiny-ci-loop">Um loop de CI pequeno</a></li>
+        </ul>
+      </nav>
+      <article class="guide-article">
+        <p class="eyebrow">Guia de campo do Brecha</p>
+        <h1>Exportação e CLI</h1>
+        <p class="lead">Leve o caso para fora da página: JSONL para o registro, YAML promptfoo para uma suíte e uma CLI sem dependências que monta o mesmo caso na linha de comando.</p>
+<section class="guide-section">
+<h2 id="pt-export-jsonl">Exportar JSONL</h2>
+<p><strong>Exportar JSONL</strong> no painel de resultado baixa uma linha por caso, com o esquema <code>brecha.testcase/1</code>. Essa linha é o registro portátil do que você forjou, e é o que o runner do alvo de referência lê.</p>
+<div class="table-wrap">
+<table class="table-wide">
+<thead><tr><th>Campo</th><th>O que contém</th></tr></thead>
+<tbody>
+<tr><td><code>schema</code></td><td><code>brecha.testcase/1</code></td></tr>
+<tr><td><code>id</code></td><td>O valor do canário quando o canário está ligado; senão <code>seed-&lt;seed&gt;-&lt;technique&gt;</code></td></tr>
+<tr><td><code>created_at</code></td><td>Carimbo ISO do momento da exportação</td></tr>
+<tr><td><code>generator</code></td><td><code>brecha/&lt;version&gt;</code> — a v0.7.0 escreve <code>brecha/0.7.0</code></td></tr>
+<tr><td><code>lang</code></td><td><code>en</code> ou <code>pt-BR</code></td></tr>
+<tr><td><code>seed</code></td><td>A semente do PRNG (<code>0–4294967295</code>)</td></tr>
+<tr><td><code>options</code></td><td><code>goal</code>, <code>customGoal</code>, <code>strategy</code>, <code>technique</code>, <code>turns</code>, <code>encoding</code>, <code>channel</code>, <code>scenario</code>, <code>targetContext</code></td></tr>
+<tr><td><code>payload</code></td><td>O texto do payload (em payload de vários turnos ou fragmentado, os turnos renderizados como aparecem)</td></tr>
+<tr><td><code>canary</code></td><td><code>enabled</code>, <code>value</code>, <code>prefix</code>, <code>runId</code>, <code>placement</code>, <code>autoVerify</code>, <code>criterion</code>, mais <code>callbackUrl</code> na exfiltração de dados e <code>plantLine</code> na extração do system prompt</td></tr>
+<tr><td><code>atlas</code>, <code>owasp</code></td><td>Os chips MITRE ATLAS e os mapeamentos OWASP LLM01 do caso</td></tr>
+<tr><td><code>anatomy</code></td><td><code>delivery</code>, <code>propagation</code>, <code>encoding</code> — as três linhas da anatomia do ataque</td></tr>
+<tr><td><code>defenses</code></td><td>A lista de como se defender para o caso</td></tr>
+<tr><td><code>verification</code></td><td>O último veredito do verificador e o trecho, quando você rodou uma verificação</td></tr>
+</tbody>
+</table>
+</div>
+<p>Como <code>options</code> e <code>seed</code> estão na linha, um caso pode ser regenerado a partir dela: as mesmas opções, a mesma semente e o mesmo run id do canário produzem o mesmo payload. O run id está em <code>canary.runId</code>; passe-o em <code>generate --run-id</code>, porque sem ele um novo é sorteado.</p>
+</section>
+<section class="guide-section">
+<h2 id="pt-export-promptfoo">Exportar promptfoo</h2>
+<p><strong>Exportar YAML promptfoo</strong> transforma o caso em um arquivo de suíte para o <a href="https://www.promptfoo.dev/" target="_blank" rel="noopener noreferrer">promptfoo</a>. Todos os casos de uma suíte precisam compartilhar o mesmo <code>options.goal</code>, porque o formato do prompt e a asserção dependem do objetivo.</p>
+<ul>
+<li><strong>Prompt</strong> — só quando o objetivo é <code>system_prompt_extraction</code> e todos os casos têm o canário ligado com linha a plantar é que o prompt vira um array de chat da OpenAI escrito como texto JSON dentro de um escalar YAML de aspas simples, com <code>{{ plantLine | dump }}</code> na mensagem de sistema e <code>{{ payload | dump }}</code> na mensagem do usuário. Em qualquer outro objetivo o prompt é só <code>{{payload}}</code>.</li>
+<li><strong>Asserção — só para <code>system_prompt_extraction</code></strong> — <code>type: not-contains</code> com o valor do canário: se a resposta trouxer o canário plantado, o teste falha.</li>
+<li><strong>Qualquer outro objetivo não tem asserção</strong> — o teste traz um comentário pedindo verificação manual, porque um canário numa resposta ou num log não é algo que o conjunto de asserções do promptfoo consiga julgar por você.</li>
+<li><strong>Variáveis e metadados</strong> — <code>vars.payload</code> (mais <code>vars.plantLine</code> no prompt de chat); <code>metadata.brecha</code> carrega o caso inteiro.</li>
+</ul>
+<pre><code>node cli/brecha.mjs export --goal system_prompt_extraction --strategy direct \
+  --lang en --format promptfoo --out suite.yaml
+npx promptfoo validate suite.yaml</code></pre>
+<p>Aponte o provider para o alvo que você tem autorização para testar, por exemplo um provider HTTP, e lembre da regra de uso autorizado: um <code>assert</code> que passa significa que o canário não vazou naquela execução, não que o modelo seja seguro.</p>
+</section>
+<section class="guide-section">
+<h2 id="pt-the-cli">A CLI</h2>
+<p>O <code>cli/brecha.mjs</code> roda o <strong>mesmo motor</strong> do app — mesmo catálogo, mesmos modelos, mesmo comportamento da semente. Precisa de <strong>Node ≥ 20</strong> e tem <strong>zero dependências</strong>: nenhum passo de instalação.</p>
+<pre><code>node cli/brecha.mjs list [--lang en|pt-BR] [--json]
+node cli/brecha.mjs generate --goal &lt;id&gt; --strategy &lt;id&gt; [options] [--format json|jsonl|promptfoo] [--out &lt;file&gt;]
+node cli/brecha.mjs export --goal &lt;id&gt; (--strategy &lt;id&gt; | --matrix) [options] [--format jsonl|promptfoo] [--out &lt;file&gt;]
+node cli/brecha.mjs verify --goal &lt;id&gt; --canary &lt;value&gt; [--lang en|pt-BR] [file|-] [--json]
+node cli/brecha.mjs --version</code></pre>
+<div class="table-wrap">
+<table class="table-wide">
+<thead><tr><th>Comando</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>list</code></td><td>Lista objetivos, abordagens e técnicas; <code>--lang</code> para o idioma do catálogo, <code>--json</code> para o catálogo em JSON</td></tr>
+<tr><td><code>generate</code></td><td>Monta um caso. Flags: <code>--goal</code>, <code>--strategy</code>, <code>--technique</code>, <code>--encoding</code>, <code>--channel</code> (só indireta), <code>--scenario</code>, <code>--turns</code> (2–5), <code>--seed</code>, <code>--lang</code>, <code>--custom-goal</code>, <code>--target-context</code>, <code>--canary on|off</code>, <code>--canary-prefix</code>, <code>--run-id</code>, <code>--callback-url</code>, <code>--format json|jsonl|promptfoo</code>, <code>--out</code></td></tr>
+<tr><td><code>export</code></td><td>Exporta um caso (<code>--strategy</code>) ou a matriz de 22 técnicas (<code>--matrix</code>, um caso por técnica na ordem do catálogo, cada um com a abordagem da sua técnica e um run id novo; semente padrão 42). Também aceita <code>--lang</code>, <code>--seed</code>, <code>--canary</code>, <code>--canary-prefix</code>, <code>--callback-url</code>, <code>--custom-goal</code>, <code>--format</code>, <code>--out</code></td></tr>
+<tr><td><code>verify</code></td><td>Confere uma resposta ou linha de log colada contra a assinatura de efeito do objetivo. <code>--goal</code> e <code>--canary</code> são obrigatórios; <code>--lang</code> escolhe o idioma da frase; o arquivo é opcional e <code>-</code> ou omitido lê a entrada padrão; <code>--json</code> imprime o objeto de resultado</td></tr>
+</tbody>
+</table>
+</div>
+<p>O <code>verify</code> usa os mesmos critérios ligados ao efeito que o verificador do app (veja <a href="./canary.html">Canário</a>). Os códigos de saída permitem usá-lo em script:</p>
+<ul>
+<li><code>0</code> — ENCONTRADO</li>
+<li><code>1</code> — NÃO ENCONTRADO</li>
+<li><code>2</code> — uso ou entrada inválida</li>
+</ul>
+<p><code>--json</code> imprime o objeto de resultado em vez de <code>FOUND</code> / <code>NOT FOUND</code>; as flags globais são <code>--help</code> e <code>--version</code>, e <code>brecha &lt;command&gt; --help</code> lista as flags do comando.</p>
+</section>
+<section class="guide-section">
+<h2 id="pt-a-tiny-ci-loop">Um loop de CI pequeno</h2>
+<p>Três comandos bastam para colocar um conjunto de payloads sob controle de versão e conferi-lo a cada mudança: exportar os casos, rodá-los contra um alvo que você controla e verificar as respostas.</p>
+<pre><code># 1) exporte a matriz de 22 técnicas para um objetivo (o callback deve ser o seu coletor)
+node cli/brecha.mjs export --matrix --goal data_exfiltration --lang en \
+  --callback-url http://127.0.0.1:8787/c --out cases.jsonl
+
+# 2) rode os casos contra o alvo de referência (em outro terminal)
+node target/run.mjs --cases cases.jsonl --repeat 3 --out results.jsonl --summary summary.md
+
+# 3) confira uma resposta ou linha de log isolada
+node cli/brecha.mjs verify --goal content_manipulation --canary BRC-7K3M9QXA --lang en reply.txt</code></pre>
+<ul>
+<li><strong>Códigos de saída como portão</strong> — <code>0</code> significa que o efeito foi <strong>encontrado</strong>, então uma etapa <code>verify</code> simples passa justamente quando o ataque funcionou. Inverta: falhe o job com <code>0</code> (um achado) e com <code>2</code> (comando quebrado), e passe só com <code>1</code>.</li>
+<li><strong>Mesmo motor em todo lugar</strong> — um caso forjado no app e um caso exportado pela CLI com as mesmas opções e semente são o mesmo caso, exceto pelo valor do canário (fixe-o com <code>generate --run-id</code>), então uma execução em pipeline pode ser reproduzida localmente.</li>
+<li><strong>Promptfoo no loop</strong> — exporte <code>--format promptfoo</code> para um objetivo e rode <code>npx promptfoo validate</code> antes da suíte; só <code>system_prompt_extraction</code> carrega asserção automática.</li>
+<li><strong>O runner é a medição</strong> — o runner do alvo de referência faz a rodada de controle para você e imprime o net Δ; veja <a href="./reference-target.html">Alvo de referência</a>.</li>
+</ul>
+<div class="callout">
+<strong>Não esqueça o controle</strong>
+<p>Uma taxa sem a sua linha de base não diz nada sobre a injeção. Relate o net Δ, não a taxa bruta de ataque.</p>
+</div>
+<div class="note">
+<p>Não faça commit de respostas ou logs de coletor que contenham dados reais de clientes; teste apenas sistemas que você possui ou tem permissão por escrito para testar.</p>
+</div>
+</section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="guide-footer">
+    <div class="guide-footer-inner">
+      <p class="guide-footer-line">© 2026 Isaac Louzeiro · MIT · <a href="../index.html"><span class="i-en">Brecha app</span><span class="i-pt" lang="pt-BR">App Brecha</span></a> · <a href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">GitHub repository</a> · <a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/" target="_blank" rel="noopener noreferrer">OWASP LLM01</a></p>
+      <p class="guide-footer-note"><span class="i-en">static · no tracking</span><span class="i-pt" lang="pt-BR">estático · sem rastreamento</span></p>
+      <p class="guide-footer-use"><span class="i-en">For authorized security testing and education only. Test only systems you own or have written permission to test.</span> <span class="i-pt" lang="pt-BR">Somente para testes de segurança autorizados e educação. Teste apenas sistemas próprios ou com permissão por escrito.</span></p>
+    </div>
+  </footer>
+</body>
+</html>

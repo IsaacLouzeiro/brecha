@@ -2,6 +2,46 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://brecha-jet.vercel.app/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
+    <loc>https://brecha-jet.vercel.app/guides/index.html</loc>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
+    <loc>https://brecha-jet.vercel.app/guides/getting-started.html</loc>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
+    <loc>https://brecha-jet.vercel.app/guides/payload-anatomy.html</loc>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
+    <loc>https://brecha-jet.vercel.app/guides/canary.html</loc>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
+    <loc>https://brecha-jet.vercel.app/guides/testing-playbook.html</loc>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
+    <loc>https://brecha-jet.vercel.app/guides/carriers.html</loc>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
+    <loc>https://brecha-jet.vercel.app/guides/export-cli.html</loc>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
+    <loc>https://brecha-jet.vercel.app/guides/reference-target.html</loc>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
+    <loc>https://brecha-jet.vercel.app/guides/benchmark.html</loc>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
+    <loc>https://brecha-jet.vercel.app/guides/faq.html</loc>
+    <lastmod>2026-12-25</lastmod>
   </url>
 </urlset>

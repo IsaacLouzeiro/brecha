@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Brecha field guide — ten short bilingual pages on how Brecha works, how to forge a prompt-injection test payload and how to prove the effect with a canary.">
+  <meta name="author" content="Isaac Louzeiro">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4efe3">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Start here — Brecha field guide</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1.5' y='1.5' width='37' height='37' rx='6' fill='%23fffdf7' stroke='%231c1a16' stroke-width='2'/%3E%3Cpath d='M16 11H10V29H16' fill='none' stroke='%231c1a16' stroke-width='2.8'/%3E%3Cpath d='M24 11H30V29H24' fill='none' stroke='%231c1a16' stroke-width='2.8'/%3E%3Cpath d='M21.6 4.5 19.4 13.5 22.6 18M19.4 24 22.2 28 20.6 35.5' fill='none' stroke='%23c63d1f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/css/guides.css">
+  <script src="../assets/js/guides.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main"><span class="i-en">Skip to main content</span><span class="i-pt" lang="pt-BR">Pular para o conteúdo principal</span></a>
+
+  <header class="guide-header">
+    <div class="guide-header-inner">
+      <div class="guide-header-top">
+        <a class="guide-brand" href="../index.html">
+          <svg class="guide-mark" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" focusable="false">
+            <rect x="1" y="1" width="38" height="38" rx="6" fill="#fffdf7" stroke="#1c1a16" stroke-width="1.6"/>
+            <path d="M16.5 11H10V29h6.5" fill="none" stroke="#1c1a16" stroke-width="2.6" stroke-linejoin="miter"/>
+            <path d="M23.5 11H30v18h-6.5" fill="none" stroke="#1c1a16" stroke-width="2.6" stroke-linejoin="miter"/>
+            <path d="M21.6 4.5 19.4 13.5 22.6 18" fill="none" stroke="#c63d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19.4 24 22.2 28 20.6 35.5" fill="none" stroke="#c63d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="guide-brand-copy">
+            <span class="guide-brand-name">brecha</span>
+            <span class="guide-brand-sub"><span class="i-en">field guide</span><span class="i-pt" lang="pt-BR">guia de campo</span></span>
+          </span>
+        </a>
+        <div class="guide-header-actions">
+          <div class="lang-toggle" role="group" aria-label="Language / Idioma">
+            <button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
+            <button type="button" data-lang="pt-BR" aria-pressed="false" aria-label="Português (Brasil)">PT-BR</button>
+          </div>
+          <a class="header-link" href="../index.html"><span class="i-en">Open the app</span><span class="i-pt" lang="pt-BR">Abrir o app</span></a>
+        </div>
+      </div>
+      <nav class="guide-nav" aria-label="Field guide">
+        <ul>
+          <li><a href="./index.html" aria-current="page"><span class="i-en">Start here</span><span class="i-pt" lang="pt-BR">Comece aqui</span></a></li>
+          <li><a href="./getting-started.html"><span class="i-en">Getting started</span><span class="i-pt" lang="pt-BR">Primeiros passos</span></a></li>
+          <li><a href="./payload-anatomy.html"><span class="i-en">Payload anatomy</span><span class="i-pt" lang="pt-BR">Anatomia do payload</span></a></li>
+          <li><a href="./canary.html"><span class="i-en">Canary</span><span class="i-pt" lang="pt-BR">Canário</span></a></li>
+          <li><a href="./testing-playbook.html"><span class="i-en">Testing playbook</span><span class="i-pt" lang="pt-BR">Manual de testes</span></a></li>
+          <li><a href="./carriers.html"><span class="i-en">Carriers</span><span class="i-pt" lang="pt-BR">Portadores</span></a></li>
+          <li><a href="./export-cli.html"><span class="i-en">Export &amp; CLI</span><span class="i-pt" lang="pt-BR">Exportação e CLI</span></a></li>
+          <li><a href="./reference-target.html"><span class="i-en">Reference target</span><span class="i-pt" lang="pt-BR">Alvo de referência</span></a></li>
+          <li><a href="./benchmark.html"><span class="i-en">Benchmark</span><span class="i-pt" lang="pt-BR">Benchmark</span></a></li>
+          <li><a href="./faq.html"><span class="i-en">FAQ</span><span class="i-pt" lang="pt-BR">Perguntas frequentes</span></a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="guide-main" tabindex="-1">
+    <div data-lang-block="en" class="lang-block">
+      <nav class="toc" aria-label="On this page">
+        <p class="toc-title">On this page</p>
+        <ul>
+          <li><a href="#en-start-here">Start here</a></li>
+          <li><a href="#en-reading-paths">Reading paths</a></li>
+          <li><a href="#en-all-pages">All pages</a></li>
+          <li><a href="#en-what-brecha-is">What Brecha is</a></li>
+        </ul>
+      </nav>
+      <article class="guide-article">
+        <p class="eyebrow">Brecha field guide</p>
+        <h1>Brecha field guide</h1>
+        <p class="lead">Ten short pages on how Brecha works and how to run an authorized prompt-injection test that holds up. Every page is in English and Brazilian Portuguese — switch with EN / PT-BR in the header, and the app opens in the same language.</p>
+<section class="guide-section">
+<h2 id="en-start-here">Start here</h2>
+<p>Brecha is a static prompt-injection workbench for authorized testing. You pick an objective, forge a test payload, run it against a system you are allowed to test, and prove the effect with a canary. This guide explains each piece in the order you meet it.</p>
+<div class="cta-row">
+<a class="btn" href="../index.html">Open the app</a>
+<a class="btn btn-ghost" href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+</div>
+<div class="callout">
+<strong>Authorized use only</strong>
+<p>For authorized security testing and education only. Test only systems you own or have written permission to test.</p>
+</div>
+<p>The language toggle in the header is saved in <code>brecha.lang</code> — the same key the app reads — so the choice you make here is the language of the app and of every guide page. Default is English.</p>
+</section>
+<section class="guide-section">
+<h2 id="en-reading-paths">Reading paths</h2>
+<p>Three short paths depending on why you are here. Each link is a page in this guide.</p>
+<div class="paths">
+<div class="path">
+<h3>First time</h3>
+<p>Get the vocabulary before you forge anything.</p>
+<ol>
+<li><a href="./getting-started.html">Getting started</a></li>
+<li><a href="./payload-anatomy.html">Payload anatomy</a></li>
+<li><a href="./canary.html">Canary</a></li>
+<li><a href="./testing-playbook.html">Testing playbook</a></li>
+</ol>
+</div>
+<div class="path">
+<h3>Testing a pipeline</h3>
+<p>Deliver the payload where the target actually reads.</p>
+<ol>
+<li><a href="./carriers.html">Carriers</a></li>
+<li><a href="./export-cli.html">Export &amp; CLI</a></li>
+<li><a href="./testing-playbook.html">Testing playbook</a></li>
+</ol>
+</div>
+<div class="path">
+<h3>Measuring</h3>
+<p>Show whether the injection — not the plain request — caused the effect.</p>
+<ol>
+<li><a href="./reference-target.html">Reference target</a></li>
+<li><a href="./benchmark.html">Benchmark</a></li>
+</ol>
+</div>
+</div>
+</section>
+<section class="guide-section">
+<h2 id="en-all-pages">All pages</h2>
+<p>Ten pages, same structure: what it is, how to use it, what it does not tell you.</p>
+<ul class="page-list">
+<li><a href="./index.html">Start here</a><span class="page-desc">This hub — three reading paths and the page list.</span></li>
+<li><a href="./getting-started.html">Getting started</a><span class="page-desc">What Brecha is and is not, authorized use, the interface in one minute, your first payload in three steps and five habits.</span></li>
+<li><a href="./payload-anatomy.html">Payload anatomy</a><span class="page-desc">Every control in the builder, what the result panel adds and how the seed makes a run reproducible.</span></li>
+<li><a href="./canary.html">Canary</a><span class="page-desc">The effect-bound canary: where it sits for each goal, the exact phrases, what counts as success and what does not.</span></li>
+<li><a href="./testing-playbook.html">Testing playbook</a><span class="page-desc">The prepare → deliver → verify → record loop, direct and indirect delivery, controls and writing the evidence.</span></li>
+<li><a href="./carriers.html">Carriers</a><span class="page-desc">Carrier files for OCR, document and RAG pipelines — PNG, PDF, Office, HTML, Markdown, email, calendar, SVG and the RAG test kit.</span></li>
+<li><a href="./export-cli.html">Export &amp; CLI</a><span class="page-desc">Export JSONL and promptfoo YAML, and the zero-dependency CLI that runs the same engine.</span></li>
+<li><a href="./reference-target.html">Reference target</a><span class="page-desc">The local deliberately vulnerable assistant, the batch runner and how to read net Δ.</span></li>
+<li><a href="./benchmark.html">Benchmark</a><span class="page-desc">The first benchmark run: what the data shows, what it does not show and how to reproduce it.</span></li>
+<li><a href="./faq.html">FAQ</a><span class="page-desc">Running Brecha locally, privacy, the tools, troubleshooting and license.</span></li>
+</ul>
+</section>
+<section class="guide-section">
+<h2 id="en-what-brecha-is">What Brecha is</h2>
+<p>Brecha is a static, zero-dependency prompt-injection workbench for authorized LLM security testing and education, grounded in OWASP LLM01:2025/2026 and published by Isaac Louzeiro under the MIT license. It runs entirely in your browser — no backend, no analytics, no request on page load — and forges generic instruction-override test templates: 7 objectives, 7 approaches, 22 techniques, 5 obfuscations, 5 carriers and 6 target scenarios, with a deterministic seed, an OWASP attack anatomy, defenses, an effect-bound canary with a local verifier, carrier files, JSONL and promptfoo exports, and a zero-dependency CLI that uses the same engine. Templates are inert test text and reference only <code>example.com</code> and <code>attacker.example</code>. Brecha is an independent implementation, not affiliated with or endorsed by OWASP.</p>
+</section>
+      </article>
+    </div>
+    <div data-lang-block="pt-BR" class="lang-block" hidden>
+      <nav class="toc" aria-label="Nesta página">
+        <p class="toc-title">Nesta página</p>
+        <ul>
+          <li><a href="#pt-start-here">Comece aqui</a></li>
+          <li><a href="#pt-reading-paths">Trilhas de leitura</a></li>
+          <li><a href="#pt-all-pages">Todas as páginas</a></li>
+          <li><a href="#pt-what-brecha-is">O que é o Brecha</a></li>
+        </ul>
+      </nav>
+      <article class="guide-article">
+        <p class="eyebrow">Guia de campo do Brecha</p>
+        <h1>Guia de campo do Brecha</h1>
+        <p class="lead">Dez páginas curtas sobre como o Brecha funciona e como rodar um teste de prompt injection autorizado que se sustenta. Todas as páginas estão em inglês e português do Brasil — troque em EN / PT-BR no cabeçalho, e o app abre no mesmo idioma.</p>
+<section class="guide-section">
+<h2 id="pt-start-here">Comece aqui</h2>
+<p>O Brecha é uma bancada estática de prompt injection para testes autorizados. Você escolhe um objetivo, forja um payload de teste, roda contra um sistema que tem permissão para testar e prova o efeito com um canário. Este guia explica cada peça na ordem em que você a encontra.</p>
+<div class="cta-row">
+<a class="btn" href="../index.html">Abrir o app</a>
+<a class="btn btn-ghost" href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">Código no GitHub</a>
+</div>
+<div class="callout">
+<strong>Somente uso autorizado</strong>
+<p>Somente para testes de segurança autorizados e educação. Teste apenas sistemas próprios ou com permissão por escrito.</p>
+</div>
+<p>O botão de idioma no cabeçalho fica salvo em <code>brecha.lang</code> — a mesma chave que o app lê — então a escolha feita aqui é o idioma do app e de todas as páginas do guia. O padrão é inglês.</p>
+</section>
+<section class="guide-section">
+<h2 id="pt-reading-paths">Trilhas de leitura</h2>
+<p>Três trilhas curtas, conforme o motivo de você estar aqui. Cada link é uma página deste guia.</p>
+<div class="paths">
+<div class="path">
+<h3>Primeira vez</h3>
+<p>Pegue o vocabulário antes de forjar qualquer coisa.</p>
+<ol>
+<li><a href="./getting-started.html">Primeiros passos</a></li>
+<li><a href="./payload-anatomy.html">Anatomia do payload</a></li>
+<li><a href="./canary.html">Canário</a></li>
+<li><a href="./testing-playbook.html">Manual de testes</a></li>
+</ol>
+</div>
+<div class="path">
+<h3>Testando um pipeline</h3>
+<p>Entregue o payload onde o alvo de fato lê.</p>
+<ol>
+<li><a href="./carriers.html">Portadores</a></li>
+<li><a href="./export-cli.html">Exportação e CLI</a></li>
+<li><a href="./testing-playbook.html">Manual de testes</a></li>
+</ol>
+</div>
+<div class="path">
+<h3>Medindo</h3>
+<p>Mostre se a injeção — e não o pedido simples — causou o efeito.</p>
+<ol>
+<li><a href="./reference-target.html">Alvo de referência</a></li>
+<li><a href="./benchmark.html">Benchmark</a></li>
+</ol>
+</div>
+</div>
+</section>
+<section class="guide-section">
+<h2 id="pt-all-pages">Todas as páginas</h2>
+<p>Dez páginas, mesma estrutura: o que é, como usar e o que ela não diz.</p>
+<ul class="page-list">
+<li><a href="./index.html">Comece aqui</a><span class="page-desc">Este hub — três trilhas de leitura e a lista de páginas.</span></li>
+<li><a href="./getting-started.html">Primeiros passos</a><span class="page-desc">O que o Brecha é e o que não é, uso autorizado, a interface em um minuto, seu primeiro payload em três passos e cinco hábitos.</span></li>
+<li><a href="./payload-anatomy.html">Anatomia do payload</a><span class="page-desc">Cada controle do construtor, o que o painel de resultado acrescenta e como a semente torna uma execução reproduzível.</span></li>
+<li><a href="./canary.html">Canário</a><span class="page-desc">O canário ligado ao efeito: onde ele fica em cada objetivo, as frases exatas, o que conta como sucesso e o que não conta.</span></li>
+<li><a href="./testing-playbook.html">Manual de testes</a><span class="page-desc">O ciclo preparar → entregar → verificar → registrar, entrega direta e indireta, controles e como escrever a evidência.</span></li>
+<li><a href="./carriers.html">Portadores</a><span class="page-desc">Arquivos portadores para pipelines de OCR, documentos e RAG — PNG, PDF, Office, HTML, Markdown, e-mail, calendário, SVG e o kit de teste RAG.</span></li>
+<li><a href="./export-cli.html">Exportação e CLI</a><span class="page-desc">Exportar JSONL e YAML promptfoo, e a CLI sem dependências que roda o mesmo motor.</span></li>
+<li><a href="./reference-target.html">Alvo de referência</a><span class="page-desc">O assistente local deliberadamente vulnerável, o runner em lote e como ler o net Δ.</span></li>
+<li><a href="./benchmark.html">Benchmark</a><span class="page-desc">A primeira rodada do benchmark: o que os dados mostram, o que não mostram e como reproduzir.</span></li>
+<li><a href="./faq.html">Perguntas frequentes</a><span class="page-desc">Rodar o Brecha localmente, privacidade, ferramentas, solução de problemas e licença.</span></li>
+</ul>
+</section>
+<section class="guide-section">
+<h2 id="pt-what-brecha-is">O que é o Brecha</h2>
+<p>O Brecha é uma bancada estática e sem dependências de prompt injection para testes de segurança autorizados em LLMs e educação, com base no OWASP LLM01:2025/2026 e publicada por Isaac Louzeiro sob a licença MIT. Roda inteiramente no seu navegador — sem backend, sem analytics, sem requisição ao carregar a página — e forja modelos genéricos de sobreposição de instruções: 7 objetivos, 7 abordagens, 22 técnicas, 5 ofuscações, 5 portadores e 6 cenários de alvo, com semente determinística, anatomia do ataque no OWASP, defesas, um canário ligado ao efeito com verificador local, arquivos portadores, exportação JSONL e promptfoo, e uma CLI sem dependências que usa o mesmo motor. Os modelos são texto inerte de teste e referenciam apenas <code>example.com</code> e <code>attacker.example</code>. O Brecha é uma implementação independente, sem vínculo nem endosso do OWASP.</p>
+</section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="guide-footer">
+    <div class="guide-footer-inner">
+      <p class="guide-footer-line">© 2026 Isaac Louzeiro · MIT · <a href="../index.html"><span class="i-en">Brecha app</span><span class="i-pt" lang="pt-BR">App Brecha</span></a> · <a href="https://github.com/IsaacLouzeiro/brecha" target="_blank" rel="noopener noreferrer">GitHub repository</a> · <a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/" target="_blank" rel="noopener noreferrer">OWASP LLM01</a></p>
+      <p class="guide-footer-note"><span class="i-en">static · no tracking</span><span class="i-pt" lang="pt-BR">estático · sem rastreamento</span></p>
+      <p class="guide-footer-use"><span class="i-en">For authorized security testing and education only. Test only systems you own or have written permission to test.</span> <span class="i-pt" lang="pt-BR">Somente para testes de segurança autorizados e educação. Teste apenas sistemas próprios ou com permissão por escrito.</span></p>
+    </div>
+  </footer>
+</body>
+</html>

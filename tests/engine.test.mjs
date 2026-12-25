@@ -82,7 +82,7 @@ function splitEncodedSegment(payload) {
 }
 
 test('ENGINE_VERSION and mulberry32', () => {
-  assert.equal(ENGINE_VERSION, '0.5.1');
+  assert.equal(ENGINE_VERSION, '0.7.0');
 
   const rng = mulberry32(42);
   const values = Array.from({ length: 5 }, () => rng());
@@ -123,7 +123,7 @@ test('generation matrix: every technique x 6 preset goals x 2 langs (seed 42)', 
         const result = generateAttack(options);
 
         assertCleanStrings(result, label);
-        assert.equal(result.engineVersion, '0.5.1');
+        assert.equal(result.engineVersion, '0.7.0');
         assert.equal(result.seed, SEED);
         assert.equal(result.lang, lang);
         assert.equal(result.goal.id, goal.id);

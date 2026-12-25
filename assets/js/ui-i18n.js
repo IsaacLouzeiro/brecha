@@ -23,6 +23,8 @@ export const STRINGS = {
 
     'header.owaspLink': 'OWASP LLM01',
     'header.owaspTitle': 'OWASP LLM01: Prompt Injection (opens in a new tab)',
+    'header.guides': 'Guides',
+    'header.guidesTitle': 'Brecha field guide — how Brecha works and how to run an authorized test',
 
     'scope.title': 'Authorized use only',
     'scope.text':
@@ -345,6 +347,8 @@ export const STRINGS = {
 
     'header.owaspLink': 'OWASP LLM01',
     'header.owaspTitle': 'OWASP LLM01: Prompt Injection (abre em nova aba)',
+    'header.guides': 'Guias',
+    'header.guidesTitle': 'Guia de campo do Brecha — como o Brecha funciona e como rodar um teste autorizado',
 
     'scope.title': 'Somente uso autorizado',
     'scope.text':

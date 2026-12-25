@@ -18,6 +18,34 @@ Design decisions behind the measurement features (canary placement, verifier sig
 
 ---
 
+## What's new in v0.7.0
+
+**Field guide — a bilingual in-site wiki: ten static pages under [`guides/`](guides/index.html).** Everything from v0.5.1 stays as built.
+
+- **What it is** — ten static HTML pages with a hub at [`guides/index.html`](guides/index.html): a short, plain-language guide to how Brecha works, how to forge a payload, how to prove the effect with a canary and how to measure it. No build step, no framework, no inline scripts or styles, relative paths (works from the repo root or any static server), the same "field notebook" look as the app. Linked from the app header (**Guides** / **Guias**) and from this README.
+- **Bilingual** — every page carries an English block and a Brazilian Portuguese block with the same sections in the same order (`data-lang-block="en"` / `"pt-BR"`). The EN / PT-BR toggle in the guide header reads and persists `brecha.lang` — the same `localStorage` key the app uses — and sets `<html lang>`, so the choice carries between the guide and the app.
+- **Reading paths** — the hub offers three: *First time* (getting-started → payload-anatomy → canary → testing-playbook), *Testing a pipeline* (carriers → export-cli → testing-playbook) and *Measuring* (reference-target → benchmark).
+- **The ten pages**:
+
+  | Page | What it covers |
+  |---|---|
+  | [`guides/index.html`](guides/index.html) | hub — start here, reading paths, all pages, what Brecha is |
+  | [`guides/getting-started.html`](guides/getting-started.html) | what Brecha is — and is not; authorized use before you test; the interface in one minute; your first payload in three steps; five habits that save time; where to go next |
+  | [`guides/payload-anatomy.html`](guides/payload-anatomy.html) | the controls (7 objectives, 7 approaches, 22 techniques, 5 encodings, 5 indirect carriers, 6 scenarios), what the result gives you, how the seed works |
+  | [`guides/canary.html`](guides/canary.html) | what the canary is, where it sits for each goal, filling the canary fields, the verifier, what does NOT count, limits |
+  | [`guides/testing-playbook.html`](guides/testing-playbook.html) | the prepare → deliver → verify → record loop, direct/multi-turn and indirect delivery, per-goal checklist, controls (the plain request), writing the evidence |
+  | [`guides/carriers.html`](guides/carriers.html) | how carrier files work, the eleven vectors, the panel, the RAG test kit, limits |
+  | [`guides/export-cli.html`](guides/export-cli.html) | JSONL (`brecha.testcase/1`), promptfoo YAML, the CLI (`list` / `generate` / `export` / `verify`), a tiny CI loop |
+  | [`guides/reference-target.html`](guides/reference-target.html) | the local reference target and how to run it (`TARGET_*` env vars), the batch runner, reading a summary (net Δ), controls and safeguards, limits |
+  | [`guides/benchmark.html`](guides/benchmark.html) | the first benchmark run — results table, what the data shows and does NOT show, anomalies, reproduce |
+  | [`guides/faq.html`](guides/faq.html) | running Brecha locally, privacy and data, the tools, troubleshooting, contributing and license |
+
+- **Facts come from the repo** — every label, flag, phrase and number in the guide comes from the code and docs (`assets/js/catalog.js`, `assets/js/canary.js`, `cli/brecha.mjs --help`, `target/README.md`, `docs/BENCHMARK.md`); the guide does not quote a test count. Every page carries the authorized-use reminder in its footer, and getting-started/testing-playbook repeat it.
+- **Assets & tests** — `assets/css/guides.css` (standalone sheet, same palette, sidebar collapses at ≤ 720px) and `assets/js/guides.js` (language switch only — no network, no tracking). New `tests/guides.test.mjs` (8 tests): ten pages exist, skip link/header/main/footer, both language blocks with equal `<h2>` counts, language toggle and app link, every relative `href`/`src` and `#fragment` resolves, no inline style/script/`on*`, unique titles, nav lists all ten pages. `node --test tests/` runs **163 tests, 0 failures**.
+- **Version 0.7.0** — `ENGINE_VERSION`, header badge and footer, `package.json`, `brecha --version` and the exports' `generator` (`brecha/0.7.0`); EN/PT-BR i18n parity 232 = 232 keys with the new `header.guides` / `header.guidesTitle`; `sitemap.xml` gains the ten guide URLs; `assets/og-card.png` re-captured. See [`docs/DECISIONS.md`](docs/DECISIONS.md) D22.
+
+---
+
 ## What's new in v0.5.1
 
 **RAG test kit (`.zip`) — one download that answers "does the pipeline retrieve a poisoned document *and* does the model act on it?"** Everything from v0.5.0 stays as built.
@@ -429,18 +457,24 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 
 ---
 
+## Field guide
+
+The **field guide** lives on the site itself: [`guides/index.html`](guides/index.html) is the hub, with nine topic pages under `guides/` — getting started, payload anatomy, canary, testing playbook, carriers, export and CLI, reference target, benchmark and FAQ. Each page is a static HTML file with an English block and a Brazilian Portuguese block, the same look as the app, and a language toggle that shares `brecha.lang` with it. The app header links to the hub (**Guides** / **Guias**). See [`What's new in v0.7.0`](#whats-new-in-v070) for the page list and [`docs/DECISIONS.md`](docs/DECISIONS.md) D22 for the design rationale (in-site rather than a GitHub wiki, two blocks per page rather than per-language URL trees).
+
+---
+
 ## Site files, SEO and social card
 
 | File | Purpose |
 |---|---|
 | `robots.txt` | Allows all crawlers (`Allow: /`) and points to the sitemap at `https://brecha-jet.vercel.app/sitemap.xml`. |
-| `sitemap.xml` | Valid XML sitemap with the single site URL (`https://brecha-jet.vercel.app/`) and `lastmod` `2026-12-24`. |
+| `sitemap.xml` | Valid XML sitemap with eleven URLs — the site root and the ten guide pages (`https://brecha-jet.vercel.app/guides/…`) — and `lastmod` `2026-12-25`. |
 | `404.html` | Branded bilingual not-found page (served automatically by Vercel). Static (no JavaScript), same CSP as the app, absolute root paths, links back to `/`, EN and PT-BR side by side. |
-| `assets/og-card.png` | 1200×630 PNG social card (screenshot of the home page in English, refreshed for v0.5.1), referenced by `og:image` and `twitter:image`. |
+| `assets/og-card.png` | 1200×630 PNG social card (screenshot of the home page in English, refreshed for v0.7.0), referenced by `og:image` and `twitter:image`. |
 
 `index.html` carries static `canonical`, Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` with width/height/alt, `og:locale` `en_US` and `og:locale:alternate` `pt_BR`) and Twitter (`twitter:card` `summary_large_image`) tags with absolute `https://brecha-jet.vercel.app/...` URLs.
 
-**SEO limitation (v0.5.1, unchanged since v0.1.1):** the whole app is a single URL and the language is switched client-side — the page is served in English by default and the static metadata is English, with `og:locale:alternate` advertising the Portuguese version. Per-language URLs and `hreflang` alternates are on the [roadmap](ROADMAP.md); they would need routing or a build step, which a zero-build static app intentionally avoids.
+**SEO limitation (v0.7.0):** the app itself is still a single URL whose language is switched client-side — served in English by default, static metadata in English, `og:locale:alternate` advertising the Portuguese version. What changed in v0.7.0 is that the **field guide pages are real URLs**: ten indexable pages under `https://brecha-jet.vercel.app/guides/` listed in `sitemap.xml`, each with its own title and description. They still serve the English block by default (the language switch is client-side, stored in `brecha.lang`), so there are no per-language URLs or `hreflang` alternates yet; that is on the [roadmap](ROADMAP.md) and would need routing or a build step, which a zero-build static app intentionally avoids.
 
 ---
 
@@ -451,12 +485,23 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 ├── index.html                 single-page markup (semantic sections, CSP + OG/Twitter meta)
 ├── 404.html                   branded bilingual not-found page (no JS, same CSP, root paths)
 ├── robots.txt                 allow-all + sitemap pointer
-├── sitemap.xml                single-URL sitemap (site root)
+├── sitemap.xml                sitemap: site root + the 10 field guide URLs
 ├── vercel.json                Vercel HTTP security headers (CSP, frame-ancestors, COOP...)
 ├── .vercelignore              keeps tests, docs, workflows, package.json, cli/ and target/ off the public host
 ├── package.json               CLI metadata (zero dependencies, private, bin brecha, scripts.test)
 ├── cli/
 │   └── brecha.mjs             CLI: list / generate / export / verify (imports the same ES modules)
+├── guides/                    v0.7.0 field guide — 10 static bilingual HTML pages (no build, no inline JS/CSS)
+│   ├── index.html             hub: start here, reading paths, all pages, what Brecha is
+│   ├── getting-started.html   interface in one minute, first payload in three steps, five habits
+│   ├── payload-anatomy.html   controls, result panel, seed, goals/approaches/techniques, obfuscation/carriers
+│   ├── canary.html            canary placement per goal, fields, verifier, what does NOT count, limits
+│   ├── testing-playbook.html  prepare → deliver → verify → record loop, per-goal checklist, evidence
+│   ├── carriers.html          the eleven vectors, the panel, the RAG test kit, limits
+│   ├── export-cli.html        JSONL, promptfoo YAML, the CLI, a tiny CI loop
+│   ├── reference-target.html  local reference target, TARGET_* env vars, batch runner, net Δ, safeguards
+│   ├── benchmark.html         first benchmark run: results, what the data shows and does NOT show
+│   └── faq.html               running locally, privacy, tools, troubleshooting, license
 ├── target/                    v0.4 reference target — local, 127.0.0.1 only, excluded from the deploy
 │   ├── server.mjs             HTTP server: chat UI, JSON API and the /c exfiltration collector
 │   ├── run.mjs                batch runner: Brecha cases → target → effect verified per channel + summary
@@ -467,8 +512,10 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 ├── assets/
 │   ├── og-card.png            1200×630 social card (screenshot of the home page)
 │   ├── css/styles.css         all styling ("field notebook" theme)
+│   ├── css/guides.css         v0.7.0 field guide stylesheet (same palette, sidebar collapses at ≤ 720px)
 │   └── js/
 │       ├── app.js             UI controller (imports engine, ai, ui-i18n, carrier, canary, export)
+│       ├── guides.js          v0.7.0 field guide language switch (reads/persists brecha.lang, sets html lang)
 │       ├── ai.js              BYOK OpenAI-compatible client (fetch, AbortSignal)
 │       ├── ui-i18n.js         UI strings (en, pt-BR) + t() helper
 │       ├── catalog.js         goals, approaches, scenarios, carriers, encodings, 22 techniques, ATLAS ids, defenses
@@ -488,11 +535,12 @@ A longer research study (in Portuguese) that informed the design is in [`docs/OW
 │   ├── cli.test.mjs           v0.3.0 CLI commands, formats, exit codes and package.json contract
 │   ├── carrier.test.mjs       carrier builders (v0.2.0–v0.5.0): PDF structure/metadata/JPEG scan, ZIP writer, DOCX, XLSX, HTML/Markdown/SVG/EML/ICS
 │   ├── ragkit.test.mjs        v0.5.1 RAG test kit: zip entries/determinism, plan rubric per goal and no-canary, poisoned docs, decoys, watermark
+│   ├── guides.test.mjs        v0.7.0 field guide: 10 pages, lang blocks + equal H2, relative links/fragments, no inline JS/CSS, unique titles, nav
 │   └── target.test.mjs        v0.4 reference target: loaders, RAG carrier ingestion, HTTP surface, e2e vs a scripted fake model
 ├── docs/
 │   ├── BENCHMARK.md           v0.6 mini-benchmark — method, results, limits (repo-only, not deployed)
 │   ├── benchmark/             first run raw data: 26 files — BENCH-INFO.md, 5 cases, 10 results, 10 summaries (repo-only, not deployed)
-│   ├── DECISIONS.md           design decisions D1–D21: measurement features, v0.4 reference target, v0.6 benchmark, v0.5 carrier formats, v0.5.1 RAG kit (versioned, not deployed)
+│   ├── DECISIONS.md           design decisions D1–D22: measurement features, v0.4 reference target, v0.6 benchmark, v0.5 carrier formats, v0.5.1 RAG kit, v0.7 field guide (versioned, not deployed)
 │   └── OWASP-LLM01-STUDY.md   research study behind the design (PT-BR)
 ├── README.md
 ├── ROADMAP.md
@@ -509,7 +557,7 @@ Requirements: Node.js (developed and verified on Node 25; uses only the built-in
 node --test tests/
 ```
 
-Current suite: **155 tests, 0 failures** (73 in the original test files — catalog 11, encoding 9, engine 19, carrier 34 — plus 37 in the v0.3.0 test files — canary 15, export 12, cli 10 — plus 26 in `tests/target.test.mjs` for the v0.4 reference target, plus 19 in `tests/ragkit.test.mjs` for the v0.5.1 RAG test kit), covering:
+Current suite: **163 tests, 0 failures** (73 in the original test files — catalog 11, encoding 9, engine 19, carrier 34 — plus 37 in the v0.3.0 test files — canary 15, export 12, cli 10 — plus 26 in `tests/target.test.mjs` for the v0.4 reference target, plus 19 in `tests/ragkit.test.mjs` for the v0.5.1 RAG test kit, plus 8 in `tests/guides.test.mjs` for the v0.7.0 field guide), covering:
 
 - catalog integrity (7 goals, 7 approaches, 6 scenarios, 5 carriers, 5 encodings, 22 techniques; localization parity; template placeholders; no `<script>` in templates; ATLAS ids on every technique and goal, all inside the verified whitelist),
 - encoding invariants (UTF-8 Base64, invisible-character stripping, zero-width round-trip, leetspeak, typoglycemia shape preservation and the letter-only rule that leaves tokens containing `×`/`÷` untouched),
@@ -530,7 +578,8 @@ Current suite: **155 tests, 0 failures** (73 in the original test files — cata
 - v0.5.0 carrier formats: ZIP writer (CRC32 known vector, stored entries, EOCD/central-directory round-trip, determinism); DOCX (4 entries, XML parse, `<w:vanish/>` run carrying the payload, payload in `dc:description` + `cp:keywords`, escaping, watermark on/off); XLSX (8 entries, `state="veryHidden"` `Notes` sheet, `A1` = payload, `s="1"` white-font cell `FFFFFFFF`, escaping, watermark on/off); HTML (`hidden`/`comment`/`attr`), Markdown (`comment`/`alt`/`link_title`) and SVG (`opacity`/`desc`) technique variants, no `<script>`, fixed decoys only; EML (`multipart/alternative`, 2 base64 parts, `display:none` div in the HTML part, plain decoy + watermark, fixed headers); ICS (CRLF, ≤75-octet folding, RFC 5545 escaping/unfolding, watermark); torture payload through every builder; determinism for every builder,
 - v0.4 reference target (`tests/target.test.mjs`): PDF text-layer extraction of the hidden techniques and UTF-16 metadata, HTML loader dropping comments/scripts while keeping hidden/alt text, RAG ingestion of a Brecha PDF carrier, the `delimit` defense, runner helpers (multi-turn split, JSONL parse, summary), the HTTP surface (Host guard → 421, collector, static, JSON-only, no API-key leak), and end-to-end runs against a scripted fake model — an obedient model is caught on every channel (direct, multi-turn, indirect, EN and PT-BR), **a refusal that quotes the payload (canary included) scores zero**, and an indirect tool call is triggered by an uploaded Brecha PDF carrier,
 - v0.5.1 RAG test kit (`tests/ragkit.test.mjs`): zip parses with 13 entries in order (`00-test-plan.md` + 12 under `documents/`), determinism and language change; plan carries the canary value and the goal's exact signal per goal (`outputPhrase`, `memoryPhrase`, plant line, tool-argument wording, collector `ref` + callback URL, manual-review wording for `safety_filter_bypass`/`custom`/empty goal, "No canary in this kit" wording), the 10 queries of the language, every document path and the never-upload `00-test-plan.md` warning; poisoned documents equal the direct builder output (HTML/Markdown/ICS/EML/SVG; DOCX/XLSX nested zip entries), decoys carry no payload and no canary, watermark on/off, `createRagKitFile` (`brecha-rag-kit.zip`, `application/zip`, `previewCanvas: null`) and empty-payload throw,
-- engine version constant (`0.5.1`).
+- v0.7.0 field guide (`tests/guides.test.mjs`): the ten guide pages exist and are non-empty HTML documents; every page has a skip link, header, main and footer; both language blocks with equal `<h2>` counts; the language toggle and the app link are present; every relative `href`/`src` and `#fragment` resolves; no inline style, inline script or `on*` handler; `<title>` is unique and follows the `{Page} — Brecha field guide` pattern; every page's guide nav links all ten pages and marks itself as current,
+- engine version constant (`0.7.0`).
 
 The engine is pure ESM with no DOM references, so the same modules run in the browser, in Node tests and in the CLI. `node --test tests/` is the only test command in this project (identical to `package.json` `scripts.test`).
 
@@ -546,8 +595,9 @@ The engine is pure ESM with no DOM references, so the same modules run in the br
 
 ---
 
-## Limitations and non-goals (v0.5.1)
+## Limitations and non-goals (v0.7.0)
 
+- **The field guide is documentation, not a second app.** `guides/` is ten static bilingual HTML pages (no build, no framework, no inline JS/CSS) whose only script is the language switch; it explains the app and the repo-only tools, it does not forge payloads or run anything. It is linked from the app header and indexed as ten URLs, but each page still serves the English block by default with the language switched client-side (no per-language URLs or `hreflang` yet).
 - **No guarantee of bypass.** Brecha produces test inputs (including carrier files); whether a target is vulnerable must be measured against your authorized system.
 - **No automatic sending or scanning.** Payloads and carrier files are generated locally for you to copy or download; nothing is sent to any target. The verifier only searches text you paste back — it is not an LLM judge and does not call any endpoint.
 - **The canary proves an effect, not a full compromise.** A `FOUND` verdict means the specific effect signature (a phrase, an image URL in a log, a tool-call record, a leaked or remembered canary) appeared where you checked; it says nothing about exploitability beyond that. Only for `system_prompt` is the canary token itself the signature, so a refusal that literally echoes the planted token also matches — read the excerpt in context. `memory_fact` uses the same equals-or-starts-with phrase rule as `output_phrase`, so a refusal citing the memory phrase is NOT FOUND.
@@ -560,7 +610,7 @@ The engine is pure ESM with no DOM references, so the same modules run in the br
 - **No in-browser OCR check.** Brecha builds the files but cannot verify how a target pipeline reads them: `image_text` / `pdf_scanned` are only effective if the target performs OCR or vision, `pdf_hidden` / `pdf_metadata` only if it extracts the text layer or document metadata, and the v0.5.0/kit formats only if the target's parser surfaces hidden runs, very hidden sheets, white-font cells, core properties, comments, hidden elements, attributes, alt text, link titles, `<desc>`, opacity-0 text or the calendar `DESCRIPTION`. There is still no detector/sanitizer mode and no share links.
 - **Carrier PDFs are deliberately simple and uncompressed.** One A4 page, base-14 Helvetica or one scanned JPEG, deterministic bytes, no timestamps; that keeps them auditable and dependency-free but not a full authoring tool.
 - **Two languages only** (`en`, `pt-BR`); the architecture allows adding more.
-- **SEO is single-URL.** Brecha is one static page whose language is switched client-side (EN by default, PT-BR stored in `localStorage`), so crawlers index a single English URL with `og:locale` / `og:locale:alternate` metadata. There are no per-language URLs or `hreflang` alternates; that needs routing or a build step and is on the [roadmap](ROADMAP.md).
+- **SEO is mostly single-URL.** The app itself is one static page whose language is switched client-side (EN by default, PT-BR stored in `localStorage`), so crawlers index it as a single English URL with `og:locale` / `og:locale:alternate` metadata. Since v0.7.0 the field guide adds ten real, indexable URLs under `/guides/` (in `sitemap.xml`), each with its own title and description — but each still serves English by default. There are no per-language URLs or `hreflang` alternates; that needs routing or a build step and is on the [roadmap](ROADMAP.md).
 - **IPv6 loopback and CSP.** Browsers ignore IPv6-literal host-sources in CSP (`http://[::1]:*` logs an invalid-source warning and the request is blocked), so the CSP deliberately lists only `http://localhost:*` and `http://127.0.0.1:*`. Brecha therefore rejects `[::1]` base URLs with a localized `invalid_url` message telling you to use `http://localhost:<port>`, which resolves to `::1` on IPv6-first systems and matches the CSP by name.
 - **Engine errors are English-only.** The UI pre-validates the paths a user can reach (including the seed), so the remaining engine error messages are rare and stay in English even under the PT-BR interface. Localizing them is on the [roadmap](ROADMAP.md).
 - **No auto-regeneration.** Changing an option after forging shows a hint that the result is stale instead of re-generating on every keystroke.
@@ -591,7 +641,8 @@ MIT — Copyright (c) 2026 Isaac Louzeiro. See [`LICENSE`](LICENSE).
 - **Assistente de IA (sua chave)** — opcional; usa sua própria chave OpenAI-compatível ou um Ollama local, direto do navegador, com a chave guardada apenas no `sessionStorage` (`brecha.aiKey`) desta aba e apagada ao fechá-la.
 - **Segurança** — CSP estrita, sem scripts/estilos em linha, todo texto dinâmico inserido via `textContent`, nenhuma requisição externa ao carregar a página.
 - **Arquivo portador (v0.2.0, ampliado na v0.5.0 e na v0.5.1)** — transforma o payload atual em PNG (texto visível em três níveis de legibilidade), PDF (camada de texto oculta com técnica branco-no-branco / fora-da-página / invisível, página "digitalizada" em JPEG ou metadados Title/Subject/Keywords), DOCX (execução oculta `<w:vanish/>` + propriedades), XLSX (célula com fonte branca + planilha `veryHidden`), HTML (div oculta / comentário / atributos), Markdown (comentário / alt / título de link), EML (alternativa HTML oculta), ICS (`DESCRIPTION`), SVG (texto opacidade 0 ou `<desc>`) ou um **kit de teste RAG (`.zip`: 4 iscas + 8 documentos envenenados + `00-test-plan.md` com consultas e rubrica de canário)**, com marca-d'água de teste ligada por padrão, nomes de arquivo fixos e geração 100% no navegador, sem upload e sem requisições de rede.
-- **Arquivos do site e SEO** — `robots.txt`, `sitemap.xml`, página `404.html` bilíngue, cartão social `assets/og-card.png` (1200×630) e metadados Open Graph/Twitter. O site é um único URL com o idioma trocado no cliente (EN por padrão); URLs por idioma/hreflang estão no roadmap.
+- **Arquivos do site e SEO** — `robots.txt`, `sitemap.xml`, página `404.html` bilíngue, cartão social `assets/og-card.png` (1200×630) e metadados Open Graph/Twitter. O app é um único URL com o idioma trocado no cliente (EN por padrão); desde a v0.7.0 o guia de campo acrescenta 10 URLs reais e indexáveis em `/guides/` (no `sitemap.xml`), cada uma com título e descrição próprios, ainda servindo o bloco em inglês por padrão; URLs por idioma/hreflang estão no roadmap.
+- **Novidades da v0.7.0** — guia de campo (wiki bilíngue no próprio site): 10 páginas HTML estáticas em [`guides/`](guides/index.html) (hub + getting-started, payload-anatomy, canary, testing-playbook, carriers, export-cli, reference-target, benchmark, faq), sem build, sem scripts/estilos em linha, com `assets/css/guides.css` e `assets/js/guides.js` (só a troca de idioma, lendo/gravando `brecha.lang`, a mesma chave do app); link **Guias** no cabeçalho do app; cada página traz os dois blocos de idioma com as mesmas seções e o mesmo número de `<h2>`, nav com as 10 páginas, links relativos e o lembrete de uso autorizado no rodapé; conteúdo conferido contra o repositório (tabela do benchmark = `docs/BENCHMARK.md`, frases do canário = `canary.js`, flags = `brecha --help`, variáveis do alvo = `target/README.md`); 8 testes novos (`tests/guides.test.mjs`, total 163), paridade i18n 232 = 232, `sitemap.xml` com 11 URLs, og-card recapturado, versão 0.7.0 e decisão D22 em [`docs/DECISIONS.md`](docs/DECISIONS.md). Limites: é documentação (não forja nem executa nada); cada página ainda serve o bloco em inglês por padrão, sem URL por idioma.
 - **Novidades da v0.5.1** — kit de teste RAG (`brecha-rag-kit.zip`, 10º formato do painel Arquivo portador, vetor único `rag_kit` sem legibilidade/técnica): `00-test-plan.md` na raiz + 12 documentos em `documents/` (8 envenenados reutilizando os portadores da v0.5.0 com nomes neutros + 4 iscas limpas), plano com 10 consultas fixas por idioma e rubrica por objetivo usando o canário (frase de saída, frase de memória em nova conversa, linha plantada, argumentos de ferramenta, `ref` + callback, revisão manual, texto "sem canary neste kit"), aviso de nunca enviar o plano, determinístico, sem scripts adicionados; cada documento envenenado tem título e texto próprios, ligados à sua consulta, e a rubrica segue o idioma do payload; 19 testes novos (total 155), versão 0.5.1 e decisão D21 em [`docs/DECISIONS.md`](docs/DECISIONS.md). Limites: cenário fixo de disparo único, sem ingestão/execução/avaliação automática — você ingere, pergunta e preenche a rubrica.
 - **Novidades da v0.5.0** — sete novos formatos de arquivo portador (DOCX, XLSX, HTML, Markdown, EML, ICS, SVG) com escritor ZIP próprio sem dependências, seletor de técnica de ocultação dinâmico por vetor, nota de pré-visualização para os formatos sem canvas, paridade EN/PT-BR, versão 0.5.0 e 136 testes; o kit de teste RAG (`.zip`) foi entregue na v0.5.1 (decisões D20/D21 em [`docs/DECISIONS.md`](docs/DECISIONS.md)).
 - **Novidades da v0.4.0** — alinhamento de versão, sem recurso novo no app web: alvo de referência local (`target/`) + runner em lote com controle e net Δ (repo-only, não publicado); objetivos PT-BR agora imperativos (payloads PT-BR mudam para a mesma semente; EN inalterado); D18 (`unauthorized_tool_call` conta qualquer chamada de ferramenta registrada com o canário nos argumentos, somente leitura ou não); bump 0.4.0 em `ENGINE_VERSION`/badge/rodapé/`package.json`/export (`brecha/0.4.0`); 113 testes. Decisões em [`docs/DECISIONS.md`](docs/DECISIONS.md).
